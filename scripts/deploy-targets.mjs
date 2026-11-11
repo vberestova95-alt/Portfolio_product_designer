@@ -69,16 +69,19 @@ const petInjectionTracker = {
 
 /*
  * Origin is a placeholder until the subdomain is confirmed. Routes are the
- * cases the landing links to (keep in step with its cards) plus the privacy
- * page the footer links to; the landing itself is dist-ai/index.html.
+ * cases the landing links to (keep in step with its cards and App.jsx) plus
+ * the Dribbble archive and the privacy page its header links to; the landing
+ * itself is dist-ai/index.html.
  */
 const aiPortfolioSite = {
   id: 'ai-portfolio',
   origin: 'https://ai.vberestova.com',
   outDir: 'dist-ai',
   routes: [
+    'betboom-gamification-hub',
     'betboom-pass',
     'cat-app',
+    'design-concepts',
     'design-cringe',
     'ds-plugins',
     'genetics-audit',
@@ -86,7 +89,6 @@ const aiPortfolioSite = {
     'kokoc-group',
     'privacy',
     'spotless',
-    'yandex-turkey',
   ],
   // The privacy page is reachable but not worth indexing here.
   sitemap: [
@@ -97,9 +99,10 @@ const aiPortfolioSite = {
     'cat-app',
     'design-cringe',
     'betboom-pass',
-    'yandex-turkey',
+    'betboom-gamification-hub',
     'kokoc-group',
     'iquoto',
+    'design-concepts',
   ],
   metadata: {
     path: '/',

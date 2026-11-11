@@ -10,6 +10,11 @@ import cringeCategories from '../assets/cases/design-cringe-categories.jpg';
 import spotlessBrush from '../assets/cases/spotless-brush.webp';
 import spotlessUpload from '../assets/cases/spotless-upload.webp';
 import geneticsContrast from '../assets/cases/genetics/genetics-audit-contrast.webp';
+import passReward from '../assets/cases/betboom/detail-reward-deadline.webp';
+import passProfile from '../assets/cases/betboom/entry-progress.webp';
+import hubScreen from '../assets/cases/betboom-hub/k1-hub.webp';
+import kokocMain from '../assets/cases/kokoc-main-desktop.png';
+import iquotoForm from '../assets/cases/iquoto-desktop.png';
 
 /*
  * The details the AI landing's swirl shows, by case: square pieces cut from
@@ -48,5 +53,26 @@ export const aiLandingDetails = {
   '/genetics-audit': [
     { src: geneticsContrast, crop: [369, 341, 420] },
     { src: geneticsContrast, crop: [534, 161, 360] },
+  ],
+  '/betboom-pass': [
+    { src: passReward, crop: [610, 230, 350] },
+    { src: passReward, crop: [945, 240, 360] },
+    { src: passProfile, crop: [420, 218, 300] },
+    { src: passProfile, crop: [30, 570, 400] },
+  ],
+  '/betboom-gamification-hub': [
+    { src: hubScreen, crop: [31, 290, 351] },
+    { src: hubScreen, crop: [398, 218, 351] },
+    { src: hubScreen, crop: [405, 608, 343] },
+  ],
+  '/kokoc-group': [
+    { src: kokocMain, crop: [462, 963, 415] },
+    { src: kokocMain, crop: [696, 214, 548] },
+    { src: kokocMain, crop: [37, 963, 411] },
+  ],
+  '/iquoto': [
+    { src: iquotoForm, crop: [900, 846, 468] },
+    { src: iquotoForm, crop: [900, 270, 468] },
+    { src: iquotoForm, crop: [150, 1188, 333] },
   ],
 };

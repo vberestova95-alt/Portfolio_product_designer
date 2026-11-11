@@ -46,12 +46,13 @@ export function CubeShape({ className = '', shapeRef }) {
 }
 
 /*
- * The subdomain's header: the site's mark, a way to write, and the privacy
- * page — the one-screen page has no footer to carry it. `switcher` sits in
- * the middle of its row.
+ * The subdomain's header: the site's mark, the Dribbble shots, a way to
+ * write, and the privacy page — the one-screen page has no footer to carry
+ * it. `switcher` sits in the middle of its row.
  */
 export function ConceptHeader({ profile, switcher = null }) {
   const links = [
+    { key: 'shots', href: '/design-concepts', label: 'Dribbble' },
     { key: 'privacy', href: '/privacy', label: 'Privacy' },
     { key: 'contact', href: `mailto:${profile.email}`, label: 'Contact' },
   ];
