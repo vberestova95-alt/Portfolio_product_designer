@@ -339,19 +339,27 @@ export function attachAiVortex(
       const fadeIn = Math.min(1, phase / 0.08);
 
       // On the subdomain one item in four, while it is still well on screen,
-      // leaves a short comet: its shape goes into the pearl's mask, widening
-      // and firming towards the bead, and lib/aiSheen colours it.
+      // leaves a short liquid trail: its shape goes into the pearl's mask,
+      // whole by the bead and torn into clots further back, and
+      // lib/aiSheen colours and stirs it.
       if (sheen && item.tile % 4 === 0 && phase > 0.26 && phase < 0.66) {
         const strength =
           Math.max(0, Math.min(1, (phase - 0.26) / 0.14, (0.66 - phase) / 0.1)) * (lit ? 1 : dim);
-        const steps = 14;
-        let from = place(item, phase - 0.18, inner, outer, cx, cy);
+        const steps = 24;
+        let from = place(item, phase - 0.2, inner, outer, cx, cy);
         sheen.mask.strokeStyle = '#ffffff';
         for (let step = 1; step <= steps; step += 1) {
           const along = step / steps;
-          const to = place(item, phase - 0.18 * (1 - along), inner, outer, cx, cy);
-          sheen.mask.globalAlpha = strength * along ** 1.2;
-          sheen.mask.lineWidth = size * (0.15 + 0.85 * along);
+          const to = place(item, phase - 0.2 * (1 - along), inner, outer, cx, cy);
+          // Whole just behind the bead, further back it breaks into clots
+          // that run along after it, swelling and thinning as they go.
+          const clot =
+            0.5 +
+            0.3 * Math.sin(along * 11 - clock * 3.1 + item.spin * 5) +
+            0.2 * Math.sin(along * 23.7 + clock * 2.3 + item.spin * 2);
+          const torn = along > 0.82 ? 1 : 0.15 + 0.85 * Math.min(1, Math.max(0, (clot - 0.3) / 0.4));
+          sheen.mask.globalAlpha = strength * along ** 1.1 * torn;
+          sheen.mask.lineWidth = size * (0.15 + 0.85 * along) * (0.55 + 0.7 * clot);
           sheen.mask.beginPath();
           sheen.mask.moveTo(from.x, from.y);
           sheen.mask.lineTo(to.x, to.y);

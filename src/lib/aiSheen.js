@@ -43,22 +43,52 @@ float soft(vec2 p) {
   return at(p) * 0.4 + (at(p + x) + at(p - x) + at(p + y) + at(p - y)) * 0.15;
 }
 
+// Smooth value noise and a few octaves of it: the liquid's slow currents.
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float sum = 0.0;
+  float weight = 0.5;
+  for (int octave = 0; octave < 4; octave++) {
+    sum += noise(p) * weight;
+    p = p * 2.03 + vec2(1.7, 9.2);
+    weight *= 0.5;
+  }
+  return sum;
+}
+
 // Thin-film colour: a rainbow that comes round as the film thickens.
 vec3 film(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
 void main() {
-  float d = soft(uv);
+  // The mask is read through a flowing current, so its edges run and curl.
+  vec2 current = vec2(fbm(uv * 4.0 + vec2(0.0, time * 0.18)),
+                      fbm(uv * 4.0 + vec2(5.2, -time * 0.15))) - 0.5;
+  vec2 p = uv + current * 0.045;
+  float d = soft(p);
   if (d < 0.004) {
     gl_FragColor = vec4(0.0);
     return;
   }
   float e = texel.x * 5.0;
-  vec2 slope = vec2(soft(uv + vec2(e, 0.0)) - soft(uv - vec2(e, 0.0)),
-                    soft(uv + vec2(0.0, e)) - soft(uv - vec2(0.0, e)));
+  vec2 slope = vec2(soft(p + vec2(e, 0.0)) - soft(p - vec2(e, 0.0)),
+                    soft(p + vec2(0.0, e)) - soft(p - vec2(0.0, e)));
   float fold = smoothstep(0.02, 0.35, length(slope) * 3.0);
-  float thickness = 0.55 + d * 0.35 + uv.x * 0.3 - uv.y * 0.2 + time * 0.02;
+  // Marbled: the film thickens and thins in streaks carried by the current.
+  float marble = fbm(p * 9.0 + current * 3.0 + vec2(time * 0.08, 0.0));
+  float thickness = 0.55 + d * 0.35 + uv.x * 0.3 - uv.y * 0.2 + time * 0.02 + (marble - 0.5) * 0.35;
 
   // Milk with a hint of lavender, tinted pastel by the film, and more so on the folds.
   vec3 pearl = vec3(0.96, 0.95, 1.0);
@@ -69,8 +99,11 @@ void main() {
   color = mix(color, rim, 0.3 * smoothstep(0.6, 1.0, fold));
   // A soft white sheen where the shape turns over.
   color += 0.18 * exp(-pow((d - 0.5) * 6.0, 2.0));
+  // Fine glossy veins where the streaks crowd together.
+  color += 0.14 * smoothstep(0.62, 0.72, marble) * smoothstep(0.15, 0.5, d);
 
-  float alpha = smoothstep(0.0, 0.6, d) * 0.8;
+  // Thinner and thicker in places, so the liquid never lies flat.
+  float alpha = smoothstep(0.0, 0.6, d) * (0.6 + 0.35 * marble);
   gl_FragColor = vec4(min(color, 1.0) * alpha, alpha);
 }
 `;
