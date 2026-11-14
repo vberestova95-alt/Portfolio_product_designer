@@ -158,6 +158,15 @@ export function AiLandingConcept({
     if (!standalone) {
       return undefined;
     }
+    // Opened or reloaded, the page starts on its first screen; only coming
+    // back from a case returns to where the visitor was.
+    const [arrival] = performance.getEntriesByType('navigation');
+    if (arrival?.type !== 'back_forward') {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      window.scrollTo(0, 0);
+    }
     document.documentElement.classList.add('ai-snap');
     const detach = attachScreenPager(() => [
       ...document.querySelectorAll('.ai-concept > .ai-hero, .ai-concept > .ai-more'),

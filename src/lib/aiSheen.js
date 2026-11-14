@@ -76,7 +76,7 @@ void main() {
   // The mask is read through a flowing current, so its edges run and curl.
   vec2 current = vec2(fbm(uv * 4.0 + vec2(0.0, time * 0.18)),
                       fbm(uv * 4.0 + vec2(5.2, -time * 0.15))) - 0.5;
-  vec2 p = uv + current * 0.045;
+  vec2 p = uv + current * 0.028;
   float d = soft(p);
   if (d < 0.004) {
     gl_FragColor = vec4(0.0);

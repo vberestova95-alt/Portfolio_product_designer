@@ -43,6 +43,8 @@ const HOLD_SCALE = 1.3;
 const SURGE_EVERY = 10;
 const SURGE_LENGTH = 1.6;
 const SURGE_BOOST = 5;
+// How long the pointer's pearl wake lasts behind it, in ms.
+const WAKE_MS = 700;
 
 function easeOut(value) {
   return 1 - (1 - value) ** 2;
@@ -231,6 +233,8 @@ export function attachAiVortex(
   // Where the mouse is over the canvas, or null when it is elsewhere.
   let mouseAt = null;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  // The mouse's recent path over the screen, { x, y, at }, for its wake.
+  const wake = [];
 
   const items = Array.from({ length: ITEM_COUNT }, (_, index) => ({
     arm: index % ARMS,
@@ -243,6 +247,15 @@ export function attachAiVortex(
     speed: 0.85 + ((index * 13) % 7) / 20,
     // Where each photo is in its slow breath, so they do not pulse together.
     spin: ((index * 17) % 10) * 0.63,
+    // Each pearl trail its own: how long, how wide, how often it narrows
+    // and how far — some run almost whole, some pinch to a thread.
+    trail: {
+      length: 0.13 + ((index * 7) % 5) * 0.03,
+      width: 0.75 + ((index * 3) % 5) * 0.12,
+      every: 6 + ((index * 5) % 7),
+      ripple: 14 + ((index * 11) % 9),
+      hold: [0.55, 0.3, 0.8, 0.42, 0.65][Math.floor(index / 4) % 5],
+    },
   }));
 
   function resize() {
@@ -340,26 +353,28 @@ export function attachAiVortex(
 
       // On the subdomain one item in four, while it is still well on screen,
       // leaves a short liquid trail: its shape goes into the pearl's mask,
-      // whole by the bead and torn into clots further back, and
+      // whole by the bead and drawn out into necks further back, and
       // lib/aiSheen colours and stirs it.
       if (sheen && item.tile % 4 === 0 && phase > 0.26 && phase < 0.66) {
         const strength =
           Math.max(0, Math.min(1, (phase - 0.26) / 0.14, (0.66 - phase) / 0.1)) * (lit ? 1 : dim);
         const steps = 24;
-        let from = place(item, phase - 0.2, inner, outer, cx, cy);
+        const { length, width: wide, every, ripple, hold } = item.trail;
+        let from = place(item, phase - length, inner, outer, cx, cy);
         sheen.mask.strokeStyle = '#ffffff';
         for (let step = 1; step <= steps; step += 1) {
           const along = step / steps;
-          const to = place(item, phase - 0.2 * (1 - along), inner, outer, cx, cy);
-          // Whole just behind the bead, further back it breaks into clots
-          // that run along after it, swelling and thinning as they go.
+          const to = place(item, phase - length * (1 - along), inner, outer, cx, cy);
+          // Whole just behind the bead; further back it is drawn out, pinching
+          // into necks and swelling again as it runs after the bead.
           const clot =
             0.5 +
-            0.3 * Math.sin(along * 11 - clock * 3.1 + item.spin * 5) +
-            0.2 * Math.sin(along * 23.7 + clock * 2.3 + item.spin * 2);
-          const torn = along > 0.82 ? 1 : 0.15 + 0.85 * Math.min(1, Math.max(0, (clot - 0.3) / 0.4));
+            0.3 * Math.sin(along * every - clock * 2.6 + item.spin * 5) +
+            0.2 * Math.sin(along * ripple + clock * 1.9 + item.spin * 2);
+          const neck = Math.min(1, Math.max(0, (clot - 0.25) / 0.45));
+          const torn = along > 0.85 ? 1 : hold + (1 - hold) * neck;
           sheen.mask.globalAlpha = strength * along ** 1.1 * torn;
-          sheen.mask.lineWidth = size * (0.15 + 0.85 * along) * (0.55 + 0.7 * clot);
+          sheen.mask.lineWidth = size * wide * (0.12 + 0.88 * along) * (0.7 + 0.5 * clot);
           sheen.mask.beginPath();
           sheen.mask.moveTo(from.x, from.y);
           sheen.mask.lineTo(to.x, to.y);
@@ -494,6 +509,9 @@ export function attachAiVortex(
     context.imageSmoothingQuality = 'high';
     context.drawImage(trail, 0, 0, width, height);
     context.restore();
+    if (sheen) {
+      drawWake(base);
+    }
     sheen?.render(clock);
   }
 
@@ -580,6 +598,52 @@ export function attachAiVortex(
   function onWindowPointerMove(event) {
     pointer.tx = event.clientX / window.innerWidth - 0.5;
     pointer.ty = event.clientY / window.innerHeight - 0.5;
+    if (sheen && event.pointerType === 'mouse') {
+      const rect = canvas.getBoundingClientRect();
+      wake.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, at: performance.now() });
+    }
+  }
+
+  /*
+   * The same liquid behind the mouse, wherever it goes on the screen: whole
+   * at the pointer, drawn out and pinching behind it, wider the faster it
+   * moves, and gone soon after it stops.
+   */
+  function drawWake(base) {
+    const now = performance.now();
+    while (wake.length && now - wake[0].at > WAKE_MS) {
+      wake.shift();
+    }
+    if (wake.length < 2) {
+      return;
+    }
+    const mask = sheen.mask;
+    mask.strokeStyle = '#ffffff';
+    const span = Math.max(1, wake.length - 1);
+    for (let index = 1; index < wake.length; index += 1) {
+      const from = wake[index - 1];
+      const to = wake[index];
+      const speed = Math.min(1, Math.hypot(to.x - from.x, to.y - from.y) / 40);
+      // A fast mouse jumps; the gap is filled in short steps, so the wake
+      // stays one smooth body rather than a string of beads.
+      const pieces = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 5));
+      let last = from;
+      for (let piece = 1; piece <= pieces; piece += 1) {
+        const share = piece / pieces;
+        const at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+        const time = from.at + (to.at - from.at) * share;
+        const fresh = Math.max(0, 1 - (now - time) / WAKE_MS);
+        const along = (index - 1 + share) / span;
+        const swell = 0.85 + 0.15 * Math.sin(along * 4 - clock * 1.5);
+        mask.globalAlpha = fresh ** 1.3 * 0.8;
+        mask.lineWidth = base * 0.045 * (0.25 + 0.75 * fresh) * swell * (0.7 + 0.5 * speed);
+        mask.beginPath();
+        mask.moveTo(last.x, last.y);
+        mask.lineTo(at.x, at.y);
+        mask.stroke();
+        last = at;
+      }
+    }
   }
 
   function onCanvasPointerMove(event) {

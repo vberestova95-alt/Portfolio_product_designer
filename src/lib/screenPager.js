@@ -10,7 +10,12 @@
  */
 
 // How long a move takes before the next turn can start one, in ms.
-const MOVE_MS = 850;
+const MOVE_MS = 650;
+// While the trackpad keeps coasting, each of its turns holds the lock this long.
+const COAST_MS = 120;
+// A block up to this many screens tall still counts as one screen going up:
+// it comes in from its top, rather than its last screen and then its top.
+const ALMOST_ONE = 1.35;
 // How much turning counts as asking for the next block.
 const NUDGE = 24;
 
@@ -42,7 +47,7 @@ export function attachScreenPager(getBlocks) {
     // after it, turns are swallowed rather than starting another move.
     if (now < lockedUntil) {
       event.preventDefault();
-      lockedUntil = Math.max(lockedUntil, now + 180);
+      lockedUntil = Math.max(lockedUntil, now + COAST_MS);
       return;
     }
 
@@ -61,11 +66,18 @@ export function attachScreenPager(getBlocks) {
     if (!here) {
       return;
     }
-    // Inside a tall block, the wheel scrolls it until its edge is reached.
-    if (down && y + view < here.bottom - 2) {
-      return;
-    }
-    if (!down && y > here.top + 2) {
+    // Inside a tall block, the wheel scrolls it until its edge is reached,
+    // and a turn that would run past the edge stops on it, so the page never
+    // drifts out of step with its screens.
+    const edge = down ? here.bottom - view : here.top;
+    const inside = down ? y + view < here.bottom - 2 : y > here.top + 2;
+    if (inside) {
+      const past = down ? y + event.deltaY > edge : y + event.deltaY < edge;
+      if (past) {
+        event.preventDefault();
+        lockedUntil = now + MOVE_MS;
+        window.scrollTo({ top: edge, behavior: 'smooth' });
+      }
       return;
     }
 
@@ -84,8 +96,10 @@ export function attachScreenPager(getBlocks) {
     if (!next) {
       return;
     }
-    // Back into a tall block, it comes to rest on that block's last screen.
-    const target = down ? next.top : Math.max(next.top, next.bottom - view);
+    // Back into a tall block, it comes to rest on that block's last screen,
+    // unless it is barely taller than the screen.
+    const tall = next.bottom - next.top > view * ALMOST_ONE;
+    const target = down || !tall ? next.top : next.bottom - view;
     lockedUntil = now + MOVE_MS;
     window.scrollTo({ top: target, behavior: 'smooth' });
   }
