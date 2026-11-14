@@ -6,6 +6,11 @@
  *
  * attachAiCube(canvas) → cleanup. Without WebGL the canvas stays empty and
  * the CSS fallback square behind it shows instead.
+ *
+ * A `cube:detail` event on the canvas ({ detail: { src, crop } }, `crop`
+ * being [left, top, side]) puts that piece of interface on the core's faces,
+ * running like liquid under the blue's sheen; the next one fades in while the
+ * cube whirls round. Without one the core stays plain blue.
  */
 
 const VERTEX = `
@@ -18,6 +23,10 @@ precision highp float;
 uniform vec2 resolution;
 uniform float time;
 uniform vec2 tilt;
+uniform sampler2D pictureFrom;
+uniform sampler2D pictureTo;
+uniform float blend;
+uniform float textured;
 
 mat3 rotation(float yaw, float pitch) {
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
@@ -70,6 +79,24 @@ float march(vec3 origin, vec3 direction, bool inner) {
   return -1.0;
 }
 
+// The case's interface on whichever face the point is on, running slowly like
+// liquid; the last case's fades out under the next one.
+vec3 picture(vec3 q, vec3 n) {
+  vec3 a = abs(n);
+  vec2 f;
+  if (a.z >= a.x && a.z >= a.y) {
+    f = vec2(q.x * sign(n.z), -q.y);
+  } else if (a.x >= a.y) {
+    f = vec2(-q.z * sign(n.x), -q.y);
+  } else {
+    f = vec2(q.x, q.z * sign(n.y));
+  }
+  f = f / 0.84 + 0.5;
+  f += 0.02 * vec2(sin(f.y * 7.0 + time * 1.1), sin(f.x * 6.0 - time * 0.9));
+  f = clamp(f, 0.004, 0.996);
+  return mix(texture2D(pictureFrom, f).rgb, texture2D(pictureTo, f).rgb, blend);
+}
+
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * resolution) / resolution.y;
   turn = rotation(time * 0.32 + tilt.x, 0.55 + sin(time * 0.21) * 0.25 + tilt.y);
@@ -120,6 +147,13 @@ void main() {
     vec3 sheen = mix(vec3(0.3, 0.85, 1.0), vec3(0.75, 0.45, 1.0), play.x) * (0.6 + 0.4 * play.y);
     blue += sheen * (0.08 + rim * 0.55);
     blue += vec3(1.0) * glint * 0.55;
+    // With a case on it, its interface fills the faces and the blue stays as
+    // the liquid it sits in: deep along the edges, a tint and the sheen on top.
+    vec3 q = turn * p;
+    vec3 shown = picture(q, turn * n) * (0.72 + 0.38 * diffuse);
+    shown = mix(shown, deep + sheen * 0.4, 0.12 + rim * 0.7);
+    shown += sheen * rim * 0.3 + vec3(1.0) * glint * 0.45;
+    blue = mix(blue, shown, textured);
     // The shell's milk lies over the core, thicker towards its edges.
     color = mix(blue, vec3(0.92, 0.95, 1.0), 0.04 + fresnel * 0.45);
     // Not quite solid: a breath of the paper shows through the faces.
@@ -171,12 +205,38 @@ export function attachAiCube(canvas) {
   const resolution = gl.getUniformLocation(program, 'resolution');
   const time = gl.getUniformLocation(program, 'time');
   const tilt = gl.getUniformLocation(program, 'tilt');
+  const blend = gl.getUniformLocation(program, 'blend');
+  const textured = gl.getUniformLocation(program, 'textured');
+  gl.uniform1i(gl.getUniformLocation(program, 'pictureFrom'), 0);
+  gl.uniform1i(gl.getUniformLocation(program, 'pictureTo'), 1);
+  // Two pictures: the one showing and the one fading in over it.
+  const pictures = [gl.createTexture(), gl.createTexture()];
+  pictures.forEach((texture) => {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  });
+  const PICTURE_SIDE = 512;
+  const sheet = document.createElement('canvas');
+  sheet.width = PICTURE_SIDE;
+  sheet.height = PICTURE_SIDE;
+  const sheetContext = sheet.getContext('2d');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let frame = 0;
   let visible = true;
   let clock = 2;
   let last = performance.now();
+  // The fade from one picture to the next (0 → 1), how much picture shows at
+  // all (none until the first has loaded), and the whirl as it changes.
+  let fade = 1;
+  let shown = 0;
+  let showTarget = 0;
+  let whirl = 0;
+  let wanted = null;
 
   canvas.classList.add('is-live');
 
@@ -191,6 +251,12 @@ export function attachAiCube(canvas) {
   function draw() {
     gl.uniform2f(resolution, canvas.width, canvas.height);
     gl.uniform1f(time, clock);
+    gl.uniform1f(blend, fade);
+    gl.uniform1f(textured, shown);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, pictures[0]);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, pictures[1]);
     gl.uniform2f(tilt, pointer.x * 0.5, pointer.y * 0.35);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -198,8 +264,13 @@ export function attachAiCube(canvas) {
   }
 
   function tick(now) {
-    clock += Math.min(0.05, (now - last) / 1000);
+    const delta = Math.min(0.05, (now - last) / 1000);
     last = now;
+    // A whirl spins the cube a turn faster, then eases off.
+    whirl *= Math.exp(-delta * 2.2);
+    clock += delta * (1 + whirl * 9);
+    fade = Math.min(1, fade + delta * 1.6);
+    shown += (showTarget - shown) * Math.min(1, delta * 3);
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
     draw();
@@ -217,6 +288,54 @@ export function attachAiCube(canvas) {
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
+  }
+
+  // The new picture goes on the second texture and fades in over the first,
+  // which takes it over once the fade is done.
+  function show({ src, crop }) {
+    wanted = src;
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => {
+      if (wanted !== src) {
+        return;
+      }
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      const [left, top, size] = crop ?? [
+        (image.naturalWidth - side) / 2,
+        (image.naturalHeight - side) / 2,
+        side,
+      ];
+      sheetContext.fillStyle = '#ffffff';
+      sheetContext.fillRect(0, 0, PICTURE_SIDE, PICTURE_SIDE);
+      sheetContext.drawImage(image, left, top, size, size, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
+      if (showTarget > 0) {
+        pictures.reverse();
+        fade = 0;
+        whirl = 1;
+      } else {
+        fade = 1;
+      }
+      gl.bindTexture(gl.TEXTURE_2D, pictures[1]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+      if (showTarget === 0) {
+        gl.bindTexture(gl.TEXTURE_2D, pictures[0]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+      }
+      showTarget = 1;
+      if (reduceMotion) {
+        fade = 1;
+        shown = 1;
+      }
+      draw();
+    };
+    image.src = src;
+  }
+
+  function onDetail(event) {
+    if (event.detail?.src) {
+      show(event.detail);
+    }
   }
 
   function onPointerMove(event) {
@@ -251,6 +370,7 @@ export function attachAiCube(canvas) {
   resizeObserver.observe(canvas);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
+  canvas.addEventListener('cube:detail', onDetail);
   start();
 
   return () => {
@@ -259,6 +379,7 @@ export function attachAiCube(canvas) {
     resizeObserver.disconnect();
     window.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('visibilitychange', onVisibility);
+    canvas.removeEventListener('cube:detail', onDetail);
     canvas.classList.remove('is-live');
   };
 }

@@ -32,11 +32,20 @@ export function projectFrames(item, caseStudy, limit = 4) {
   return [...new Set(frames)].slice(0, limit);
 }
 
-/* The blue cube in its clear shell (lib/aiCube.js), over a plain square fallback. */
-export function CubeShape({ className = '', shapeRef }) {
+/*
+ * The blue cube in its clear shell (lib/aiCube.js), over a plain square
+ * fallback. `detail` ({ src, crop }) puts a case's interface inside it.
+ */
+export function CubeShape({ className = '', shapeRef, detail = null }) {
   const canvasRef = useRef(null);
 
   useEffect(() => attachAiCube(canvasRef.current), []);
+
+  useEffect(() => {
+    if (detail?.src) {
+      canvasRef.current?.dispatchEvent(new CustomEvent('cube:detail', { detail }));
+    }
+  }, [detail?.src, detail?.crop?.join()]);
 
   return (
     <div className={`ai-shape ${className}`} ref={shapeRef} aria-hidden="true">

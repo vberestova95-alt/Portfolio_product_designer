@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
+import { AiCasesOpen, AiExperience, AiGame, AiShots } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
@@ -37,8 +38,20 @@ function saveView(view) {
  * bottom, the numbers on the left and the tools on the right. Opened by the
  * main site's AI projects link and, on its own, as the home of the AI
  * subdomain (`standalone`).
+ *
+ * On the subdomain (user, 2026-11-14) the cube in the middle wears the case
+ * it names, the case changes with each rush of the swirl rather than on a
+ * timer, the bottom row is gone, and the page scrolls on past its first
+ * screen into `more`: { experiences, shots, aiCases } (components/AiSections).
  */
-export function AiLandingConcept({ page, projects, caseStudies, profile, standalone = false }) {
+export function AiLandingConcept({
+  page,
+  projects,
+  caseStudies,
+  profile,
+  standalone = false,
+  more = null,
+}) {
   const canvasRef = useRef(null);
   const shapeRef = useRef(null);
   const copyRef = useRef(null);
@@ -50,6 +63,8 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
   const [onFrame, setOnFrame] = useState(false);
   const [onText, setOnText] = useState(false);
   const held = onFrame || onText;
+  const heldRef = useRef(held);
+  heldRef.current = held;
   const carousel = view === 'carousel';
   const { hero, pipeline, numbers } = page;
 
@@ -99,12 +114,25 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
       },
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
+      // On the subdomain each rush brings the next case, unless the mouse holds one.
+      onSurge: standalone
+        ? () => {
+            if (!heldRef.current) {
+              setActive((current) => (current + 1) % projects.length);
+            }
+          }
+        : null,
     });
-  }, [carousel, frames, projects]);
+  }, [carousel, frames, projects, standalone]);
 
   // Every 7 s the middle moves on by itself, unless the mouse holds it or motion is off.
   useEffect(() => {
-    if (!carousel || held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      standalone ||
+      !carousel ||
+      held ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       return undefined;
     }
     const timer = window.setTimeout(
@@ -112,9 +140,13 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
       CYCLE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [carousel, active, held, projects.length]);
+  }, [standalone, carousel, active, held, projects.length]);
 
   const current = projects[active];
+  // The case's own first detail inside the cube; its cover when it has none.
+  const cubeDetail = standalone
+    ? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
+    : null;
 
   // Sits in the header's row, once the visitor has answered the question.
   const switcher = view ? (
@@ -156,7 +188,7 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
           <WorkList items={projects} />
         ) : (
           <div className="ai-hero__center">
-            <CubeShape shapeRef={shapeRef} className="ai-hero__shape" />
+            <CubeShape shapeRef={shapeRef} className="ai-hero__shape" detail={cubeDetail} />
             {carousel ? (
               <div
                 className="ai-hero__copy"
@@ -196,23 +228,34 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
           </div>
         )}
 
-        <div className="ai-hero__foot" ref={footRef}>
-          <ul className="ai-facts" aria-label={numbers.title}>
-            {numbers.items.map((item) => (
-              <li key={`${item.value}-${item.label}`}>
-                <strong>{item.value}</strong>
-                <span>{item.label}</span>
-              </li>
-            ))}
-          </ul>
+        {standalone ? null : (
+          <div className="ai-hero__foot" ref={footRef}>
+            <ul className="ai-facts" aria-label={numbers.title}>
+              {numbers.items.map((item) => (
+                <li key={`${item.value}-${item.label}`}>
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
 
-          <ul className="ai-tools" aria-label="Tools">
-            {pipeline.tools.map((tool) => (
-              <li key={tool}>{tool}</li>
-            ))}
-          </ul>
-        </div>
+            <ul className="ai-tools" aria-label="Tools">
+              {pipeline.tools.map((tool) => (
+                <li key={tool}>{tool}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
+
+      {standalone && more ? (
+        <>
+          <AiExperience experiences={more.experiences} />
+          <AiShots shots={more.shots} />
+          <AiCasesOpen items={more.aiCases} details={aiLandingDetails} />
+          <AiGame />
+        </>
+      ) : null}
     </div>
   );
 }

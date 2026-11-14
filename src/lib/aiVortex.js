@@ -13,7 +13,8 @@
  * whose frames stay brighter than the rest.
  *
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
- * onSelect }) → cleanup. `frames` are { src, crop, project }, `crop` being
+ * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
+ * height of every rush. `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
@@ -189,6 +190,7 @@ export function attachAiVortex(
     onHover = () => {},
     onPick = () => {},
     onSelect = () => {},
+    onSurge = null,
   } = {},
 ) {
   if (!canvas) {
@@ -213,6 +215,7 @@ export function attachAiVortex(
   let clock = 0;
   let breath = 0;
   let seconds = 0;
+  let surges = 0;
   // How far into a rush the swirl is: 0 calm, 1 at its peak.
   let rush = 0;
   let pace = 1;
@@ -501,6 +504,12 @@ export function attachAiVortex(
     // Every SURGE_EVERY seconds the swirl rushes forward a few steps, then settles.
     seconds += delta;
     const sinceSurge = seconds % SURGE_EVERY;
+    // At the height of each rush the page may move on to the next case.
+    const surgeCount = Math.floor((seconds - SURGE_LENGTH / 2) / SURGE_EVERY);
+    if (onSurge && surgeCount > surges) {
+      surges = surgeCount;
+      onSurge();
+    }
     const surge =
       sinceSurge < SURGE_LENGTH ? Math.sin((Math.PI * sinceSurge) / SURGE_LENGTH) ** 2 * SURGE_BOOST : 0;
     clock += delta * pace * (1 + surge);

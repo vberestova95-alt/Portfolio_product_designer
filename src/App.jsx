@@ -171,7 +171,8 @@ export function App() {
   const productWork = AI_ONLY_MODE
     ? AI_SITE_PRODUCT_PATHS.map((path) => cases.find((item) => item.href === path)).filter(Boolean)
     : [];
-  const aiWork = [...aiProjects.items, spotlessCard, geneticsCard, ...productWork];
+  const aiOnlyWork = [...aiProjects.items, spotlessCard, geneticsCard];
+  const aiWork = [...aiOnlyWork, ...productWork];
   // The landing's hero shows frames from each case, found by the card's link.
   const aiCaseStudies = {
     '/ds-plugins': caseStudies.dsPluginsCaseStudy,
@@ -286,6 +287,9 @@ export function App() {
         caseStudies={aiCaseStudies}
         profile={profile}
         standalone={AI_ONLY_MODE}
+        more={
+          AI_ONLY_MODE ? { experiences, shots: designConcepts.shots, aiCases: aiOnlyWork } : null
+        }
       />
     );
   }

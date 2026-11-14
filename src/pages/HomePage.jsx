@@ -439,7 +439,7 @@ const HERO_PAIR_BLOCK = '.contact-sheet, .nav-menu.is-open, .contact-menu.is-ope
  * offers to find every picture (HeroGame). The copy sits in the bottom left,
  * clear of the mosaics along the top right.
  */
-function AboutSection() {
+export function AboutSection() {
   const text = useUi().home;
   const mosaicRef = useRef(null);
   const scoreRef = useRef(null);

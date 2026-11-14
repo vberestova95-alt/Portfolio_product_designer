@@ -574,3 +574,302 @@ button.ai-pill {
     animation: none;
   }
 }
+
+/*
+ * ---- Below the first screen (the subdomain only) ----
+ * The work history, the Dribbble shots running past, the AI cases laid open
+ * and the game behind its button, each under a ruled heading.
+ */
+
+.ai-more {
+  padding: clamp(80px, 10vw, 160px) var(--ai-gutter) 0;
+}
+
+.ai-more__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: clamp(28px, 3vw, 48px);
+  padding-top: 18px;
+  border-top: 1px solid var(--ai-line);
+}
+
+.ai-more__head h2 {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 72px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+}
+
+.ai-more__link {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ai-more__link:hover {
+  color: var(--ai-blue);
+}
+
+/* Experience: company and role on the left, what I did on the right. */
+.ai-jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-jobs__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 12px clamp(24px, 3vw, 56px);
+  padding: clamp(22px, 2.4vw, 34px) 0;
+  border-bottom: 1px solid var(--ai-line);
+}
+
+.ai-jobs__row:last-child {
+  border-bottom: 0;
+}
+
+.ai-jobs__who h3 {
+  margin: 0;
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.ai-jobs__who p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ai-mute);
+}
+
+.ai-jobs__what {
+  max-width: 68ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ai-jobs__period::before {
+  content: '/';
+  margin: 0 8px;
+  opacity: 0.55;
+}
+
+/* Shots: rows edge to edge, sliding in turn one way and the other. */
+.ai-shots {
+  display: grid;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--ai-gutter));
+}
+
+.ai-shots__row {
+  overflow: hidden;
+}
+
+.ai-shots__track {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: ai-shots-run var(--ai-shots-time, 90s) linear infinite;
+}
+
+.ai-shots__row--back .ai-shots__track {
+  animation-direction: reverse;
+}
+
+.ai-shots:hover .ai-shots__track {
+  animation-play-state: paused;
+}
+
+.ai-shots__track img {
+  display: block;
+  height: clamp(170px, 19vw, 300px);
+  width: auto;
+  border-radius: 14px;
+  background: #d5dada;
+}
+
+@keyframes ai-shots-run {
+  to {
+    transform: translateX(calc(-50% - 7px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-shots__row {
+    overflow-x: auto;
+  }
+
+  .ai-shots__track {
+    animation: none;
+  }
+}
+
+/* AI cases laid open: the copy, the cover, and the cube's pieces taken out. */
+.ai-open {
+  display: grid;
+  gap: clamp(56px, 7vw, 120px);
+}
+
+.ai-open__case {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 0.7fr);
+  grid-template-areas: 'copy cover pieces';
+  gap: clamp(20px, 2.4vw, 40px);
+  align-items: center;
+}
+
+.ai-open__case:nth-child(even) {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+  grid-template-areas: 'pieces cover copy';
+}
+
+.ai-open__copy {
+  grid-area: copy;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.ai-open__index {
+  font-size: 13px;
+  color: var(--ai-mute);
+}
+
+.ai-open__copy h3 {
+  margin: 0;
+  font-size: clamp(28px, 2.8vw, 46px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.ai-open__copy p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ai-mute);
+}
+
+.ai-open__cover {
+  grid-area: cover;
+  display: block;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #d5dada;
+}
+
+.ai-open__cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ai-open__cover:hover img {
+  transform: scale(1.03);
+}
+
+.ai-open__pieces {
+  grid-area: pieces;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.ai-open__detail {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(11, 12, 12, 0.1);
+  opacity: 0;
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+}
+
+.ai-open__detail.is-on {
+  opacity: 1;
+}
+
+/* Scattered a little, as if just shaken out of the cube. */
+.ai-open__detail:nth-child(1) {
+  transform: rotate(-4deg) translateY(6px);
+}
+
+.ai-open__detail:nth-child(2) {
+  transform: rotate(3deg) translateY(-10px);
+}
+
+.ai-open__detail:nth-child(3) {
+  transform: rotate(2deg) translateX(8px);
+}
+
+.ai-open__detail:nth-child(4) {
+  transform: rotate(-3deg) translateY(-4px);
+}
+
+.ai-open__case:hover .ai-open__detail {
+  transform: none;
+}
+
+/* The game: an offer first, the black card from the main site once asked for. */
+.ai-more--game {
+  padding-bottom: clamp(80px, 10vw, 140px);
+}
+
+.ai-game__offer {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(48px, 6vw, 96px) 24px;
+  border-top: 1px solid var(--ai-line);
+  text-align: center;
+}
+
+.ai-game__offer h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.ai-game__offer p {
+  max-width: 420px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ai-mute);
+}
+
+@media (max-width: 760px) {
+  .ai-jobs__row {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-open__case,
+  .ai-open__case:nth-child(even) {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'cover'
+      'pieces'
+      'copy';
+  }
+
+  .ai-open__pieces {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+}
+
+/* Opened after the page has set up its reveals, so the card shows at once. */
+.has-reveal .ai-game [data-reveal] {
+  opacity: 1;
+  transform: none;
+}
