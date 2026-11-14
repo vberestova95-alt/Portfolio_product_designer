@@ -347,12 +347,12 @@ export function attachAiVortex(
       const size = base * (0.024 + phase * 0.088) * (lit && focus !== null ? 1.06 : 1);
       const fadeIn = Math.min(1, phase / 0.08);
 
-      // On the subdomain one item in five — five, not four, so they fall on
+      // On the subdomain one item in three — three, not four, so they fall on
       // every arm rather than all on one — while it is still well on screen,
       // leaves a short liquid trail: its shape goes into the pearl's mask,
       // whole by the bead and drawn out into necks further back, and
       // lib/aiSheen colours and stirs it.
-      if (sheen && item.tile % 5 === 0 && phase > 0.26 && phase < 0.66) {
+      if (sheen && item.tile % 3 === 0 && phase > 0.26 && phase < 0.66) {
         const strength =
           Math.max(0, Math.min(1, (phase - 0.26) / 0.14, (0.66 - phase) / 0.1)) * (lit ? 1 : dim);
         const steps = 24;
