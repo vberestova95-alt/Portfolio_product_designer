@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
 import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
+import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
 import { attachScreenPager } from '../lib/screenPager.js';
@@ -56,6 +57,7 @@ export function AiLandingConcept({
   more = null,
 }) {
   const canvasRef = useRef(null);
+  const glowRef = useRef(null);
   const shapeRef = useRef(null);
   const copyRef = useRef(null);
   const footRef = useRef(null);
@@ -81,10 +83,14 @@ export function AiLandingConcept({
   }
 
   // Projects take turns along the arms, so one project's frames never bunch up.
-  // A case shows its picked details; one without them, its own screenshots.
+  // A case shows its hand-drawn faces on the subdomain (data/aiCubeFaces.js),
+  // else its picked details, else its own screenshots.
+  const faces = (item) =>
+    standalone && aiCubeFaces[item.href] ? { src: aiCubeFaces[item.href], net: true } : null;
   const frames = useMemo(() => {
     const lists = projects.map(
       (item) =>
+        (faces(item) ? [faces(item)] : null) ??
         aiLandingDetails[item.href] ??
         projectFrames(item, caseStudies[item.href], 5).map((src) => ({ src })),
     );
@@ -98,7 +104,7 @@ export function AiLandingConcept({
       });
     }
     return mixed;
-  }, [projects, caseStudies]);
+  }, [projects, caseStudies, standalone]);
 
   useEffect(() => {
     if (!carousel) {
@@ -118,6 +124,7 @@ export function AiLandingConcept({
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
       silk: standalone,
+      glow: glowRef.current,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
       onSurge: standalone
         ? () => {
@@ -162,9 +169,9 @@ export function AiLandingConcept({
   }, [standalone]);
 
   const current = projects[active];
-  // The case's own first detail inside the cube; its cover when it has none.
+  // The case's faces inside the cube, or its first detail, or its cover.
   const cubeDetail = standalone
-    ? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
+    ? faces(current) ?? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
     : null;
 
   // Sits in the header's row, once the visitor has answered the question.
@@ -186,6 +193,9 @@ export function AiLandingConcept({
   return (
     <div className={`ai-concept ai-concept--landing ai-concept--${view ?? 'ask'}`}>
       <section className="ai-hero">
+        {carousel && standalone ? (
+          <canvas className="ai-hero__glow" ref={glowRef} aria-hidden="true" />
+        ) : null}
         {carousel ? <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" /> : null}
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}

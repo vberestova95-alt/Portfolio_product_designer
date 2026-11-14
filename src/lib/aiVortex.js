@@ -14,7 +14,8 @@
  *
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
  * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
- * height of every rush; `silk` draws the comets as gradient ribbons. `frames` are { src, crop, project }, `crop` being
+ * height of every rush; `silk` draws the comets as soft gradient auras, on
+ * `glow` (a canvas the page blurs) when given. `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
@@ -32,15 +33,17 @@ const TWIST = 2.6;
 const TRAIL_SCALE = 6;
 const COMET_COLORS = ['#1d3bff', '#ff6a1f', '#ffd21f', '#ff2a8a', '#22d3ff', '#7a2bff'];
 /*
- * With `silk` (the AI subdomain) the comets are silk ribbons instead, each one gradient from its tail to the bead:
- * lavender into violet, magenta, red-orange and a pale peach — the one family
- * in a few orders, so no two neighbours run alike.
+ * With `silk` (the AI subdomain) the comets are ribbons in holographic
+ * pastels, crisp just behind the bead and dissolving into a blurred aura
+ * (the `glow` canvas) towards the tail: mint into teal and aqua, lavender
+ * into indigo, pink through lilac into sky, peach into pink and periwinkle.
+ * Each runs from its palest at the tail to its deepest by the bead.
  */
 const RIBBONS = [
-  ['#c9bcff', '#9a5cff', '#d23ac8', '#ff4a26', '#ffd9c4'],
-  ['#ffe0cf', '#ff7a3d', '#ff3a2e', '#b43ad6', '#d6ccff'],
-  ['#d8d0ff', '#7d62ff', '#c93fd6', '#ff6a3a', '#ffe6d6'],
-  ['#ffd0bd', '#ff5a36', '#e2348f', '#8f6bff', '#e6e0ff'],
+  ['#e4fff6', '#a8f0d8', '#5fe0cc', '#16c6dc', '#7fe6ff'],
+  ['#ecebff', '#c4bcff', '#9484ff', '#5634ee', '#a99cff'],
+  ['#ffe6f6', '#ffb4e2', '#d0b4ff', '#86c8ff', '#8ef2ff'],
+  ['#fff1d6', '#ffc9b4', '#ff9fd2', '#a99cff', '#8cc8ff'],
 ];
 // How fast the swirl turns while a frame is pointed at, as a share of normal:
 // it comes to rest, so the frame stays under the pointer to be clicked.
@@ -203,6 +206,7 @@ export function attachAiVortex(
     onSelect = () => {},
     onSurge = null,
     silk = false,
+    glow = null,
   } = {},
 ) {
   if (!canvas) {
@@ -210,11 +214,14 @@ export function attachAiVortex(
   }
 
   const context = canvas.getContext('2d');
+  // On the subdomain the comets go on a canvas of the page's own, which CSS
+  // blurs into an aura; otherwise onto an offscreen one laid under the beads.
   const trail = document.createElement('canvas');
   const trailContext = trail.getContext('2d');
+  const glowContext = silk && glow ? glow.getContext('2d') : null;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The beads as little 3D cubes; without WebGL they stay flat, drawn in 2D.
-  const beadRenderer = createBeadRenderer();
+  const beadRenderer = createBeadRenderer({ frosted: silk });
 
   let tiles = [];
   let drawn = [];
@@ -260,6 +267,10 @@ export function attachAiVortex(
     canvas.height = Math.round(height * ratio);
     trail.width = Math.max(1, Math.round(width / TRAIL_SCALE));
     trail.height = Math.max(1, Math.round(height / TRAIL_SCALE));
+    if (glowContext) {
+      glow.width = trail.width;
+      glow.height = trail.height;
+    }
     beadRenderer?.resize(canvas.width, canvas.height);
   }
 
@@ -327,6 +338,13 @@ export function attachAiVortex(
     trailContext.clearRect(0, 0, trail.width, trail.height);
     trailContext.setTransform(1 / TRAIL_SCALE, 0, 0, 1 / TRAIL_SCALE, 0, 0);
     trailContext.lineCap = 'round';
+    if (glowContext) {
+      glowContext.setTransform(1, 0, 0, 1, 0, 0);
+      glowContext.clearRect(0, 0, glow.width, glow.height);
+      glowContext.setTransform(1 / TRAIL_SCALE, 0, 0, 1 / TRAIL_SCALE, 0, 0);
+      glowContext.lineCap = 'round';
+      glowContext.lineJoin = 'round';
+    }
     drawn = [];
     const beads = [];
 
@@ -343,8 +361,9 @@ export function attachAiVortex(
       const fadeIn = Math.min(1, phase / 0.08);
 
       // Past ~70% of the trip an item starts to leave a comet behind it.
-      // It follows the item's own curve, a wide soft veil under a narrower
-      // band, so it reads as a fold of silk rather than a line.
+      // It follows the item's own curve: a wide aura along all of it on the
+      // blurred glow, and over it, on the sharp layer, a narrower band that
+      // is crisp behind the bead and thins out towards the tail.
       if (silk && phase > 0.66) {
         const heat = Math.min(1, (phase - 0.66) / 0.22);
         const path = [];
@@ -352,27 +371,39 @@ export function attachAiVortex(
           path.push(place(item, Math.max(0, phase - 0.22 * (1 - step / 6)), inner, outer, cx, cy));
         }
         const tail = path[0];
-        const [lavender, violet, magenta, flame, peach] = item.ribbon;
-        const gradient = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);
-        gradient.addColorStop(0, `${lavender}00`);
-        gradient.addColorStop(0.22, `${lavender}aa`);
-        gradient.addColorStop(0.45, violet);
-        gradient.addColorStop(0.62, magenta);
-        gradient.addColorStop(0.8, flame);
-        gradient.addColorStop(1, `${peach}00`);
+        const [palest, pale, mid, deep, head] = item.ribbon;
         const fade = Math.min(1, heat * 1.4) * (lit ? 1 : dim);
-        trailContext.strokeStyle = gradient;
-        trailContext.lineJoin = 'round';
-        for (const [width, strength] of [
-          [size * (3.4 + heat * 2), 0.28],
-          [size * (1.5 + heat), 0.75],
-        ]) {
-          trailContext.globalAlpha = fade * strength;
-          trailContext.lineWidth = width;
-          trailContext.beginPath();
-          trailContext.moveTo(tail.x, tail.y);
-          path.slice(1).forEach((at) => trailContext.lineTo(at.x, at.y));
-          trailContext.stroke();
+        const stroke = (target, gradient, width, strength) => {
+          target.strokeStyle = gradient;
+          target.lineJoin = 'round';
+          target.globalAlpha = fade * strength;
+          target.lineWidth = width;
+          target.beginPath();
+          target.moveTo(tail.x, tail.y);
+          path.slice(1).forEach((at) => target.lineTo(at.x, at.y));
+          target.stroke();
+        };
+
+        const auraOn = glowContext ?? trailContext;
+        const aura = auraOn.createLinearGradient(tail.x, tail.y, point.x, point.y);
+        aura.addColorStop(0, `${palest}00`);
+        aura.addColorStop(0.25, palest);
+        aura.addColorStop(0.5, pale);
+        aura.addColorStop(0.75, mid);
+        aura.addColorStop(0.95, deep);
+        aura.addColorStop(1, `${head}00`);
+        stroke(auraOn, aura, size * (5 + heat * 3), 0.7);
+
+        const band = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);
+        band.addColorStop(0, `${mid}00`);
+        band.addColorStop(0.45, `${mid}00`);
+        band.addColorStop(0.75, `${mid}cc`);
+        band.addColorStop(0.92, deep);
+        band.addColorStop(1, `${head}00`);
+        stroke(trailContext, band, size * (1.4 + heat), 0.85);
+        trailContext.globalAlpha = 1;
+        if (glowContext) {
+          glowContext.globalAlpha = 1;
         }
       } else if (!silk && phase > 0.68) {
         const tail = place(item, Math.max(0, phase - 0.16), inner, outer, cx, cy);
@@ -669,7 +700,7 @@ export function attachAiVortex(
     const shown = frames.filter((entry) => images.get(entry.src));
     if (beadRenderer) {
       beadRenderer.setDetails(
-        shown.map((entry) => ({ image: images.get(entry.src), crop: entry.crop })),
+        shown.map((entry) => ({ image: images.get(entry.src), crop: entry.crop, net: entry.net })),
       );
       tiles = shown.map((entry, detail) => ({ detail, project: entry.project }));
     } else {

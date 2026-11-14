@@ -17,6 +17,8 @@
  * fading into frost towards the top, still running like liquid.
  */
 
+import { NET_GLSL } from './cubeNet.js';
+
 const VERTEX = `
 attribute vec2 position;
 void main() { gl_Position = vec4(position, 0.0, 1.0); }
@@ -32,6 +34,8 @@ uniform sampler2D pictureTo;
 uniform float blend;
 uniform float textured;
 uniform float spin;
+uniform float netFrom;
+uniform float netTo;
 
 mat3 rotation(float yaw, float pitch) {
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
@@ -94,6 +98,8 @@ float march(vec3 origin, vec3 direction, bool inner) {
 
 // The case's interface on whichever face the point is on, running slowly like
 // liquid; the last case's fades out under the next one.
+${NET_GLSL}
+
 vec3 picture(vec3 q, vec3 n, float blur) {
   vec3 a = abs(n);
   vec2 f;
@@ -109,7 +115,9 @@ vec3 picture(vec3 q, vec3 n, float blur) {
   f = clamp(f, 0.004, 0.996);
 #ifdef FROSTED
   // Seen through frosted glass: blur picks a smaller, softer level of it.
-  return mix(texture2D(pictureFrom, f, blur).rgb, texture2D(pictureTo, f, blur).rgb, blend);
+  vec2 from = netFrom > 0.5 ? netCell(f, n) : f;
+  vec2 to = netTo > 0.5 ? netCell(f, n) : f;
+  return mix(texture2D(pictureFrom, from, blur).rgb, texture2D(pictureTo, to, blur).rgb, blend);
 #else
   return mix(texture2D(pictureFrom, f).rgb, texture2D(pictureTo, f).rgb, blend);
 #endif
@@ -254,6 +262,9 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
   const blend = gl.getUniformLocation(program, 'blend');
   const textured = gl.getUniformLocation(program, 'textured');
   const spinAt = gl.getUniformLocation(program, 'spin');
+  const netAt = [gl.getUniformLocation(program, 'netFrom'), gl.getUniformLocation(program, 'netTo')];
+  // Whether each picture is a laid-out net of six faces (lib/cubeNet.js).
+  let nets = [false, false];
   gl.uniform1i(gl.getUniformLocation(program, 'pictureFrom'), 0);
   gl.uniform1i(gl.getUniformLocation(program, 'pictureTo'), 1);
   // Two pictures: the one showing and the one fading in over it.
@@ -267,7 +278,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   });
-  const PICTURE_SIDE = 512;
+  const PICTURE_SIDE = 1024;
   const sheet = document.createElement('canvas');
   sheet.width = PICTURE_SIDE;
   sheet.height = PICTURE_SIDE;
@@ -304,6 +315,8 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     gl.uniform1f(blend, fade);
     gl.uniform1f(textured, shown);
     gl.uniform1f(spinAt, spin);
+    gl.uniform1f(netAt[0], nets[0] ? 1 : 0);
+    gl.uniform1f(netAt[1], nets[1] ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, pictures[0]);
     gl.activeTexture(gl.TEXTURE1);
@@ -343,7 +356,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
 
   // The new picture goes on the second texture and fades in over the first,
   // which takes it over once the fade is done.
-  function show({ src, crop }) {
+  function show({ src, crop, net = false }) {
     wanted = src;
     const image = new Image();
     image.decoding = 'async';
@@ -359,9 +372,14 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
       ];
       sheetContext.fillStyle = '#ffffff';
       sheetContext.fillRect(0, 0, PICTURE_SIDE, PICTURE_SIDE);
-      sheetContext.drawImage(image, left, top, size, size, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
+      if (net) {
+        sheetContext.drawImage(image, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
+      } else {
+        sheetContext.drawImage(image, left, top, size, size, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
+      }
       if (showTarget > 0) {
         pictures.reverse();
+        nets.reverse();
         fade = 0;
         spinTarget += Math.PI / 2;
       } else {
@@ -373,8 +391,10 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
         gl.generateMipmap(gl.TEXTURE_2D);
       };
       upload(pictures[1]);
+      nets[1] = net;
       if (showTarget === 0) {
         upload(pictures[0]);
+        nets[0] = net;
       }
       showTarget = 1;
       if (reduceMotion) {

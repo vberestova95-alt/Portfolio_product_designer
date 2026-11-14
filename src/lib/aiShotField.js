@@ -1,12 +1,14 @@
 /*
  * The UI concepts on the AI home: an endless field of whole Dribbble shots,
- * each a softly rounded 4:3 card large enough to read, drifting up and a little sideways over a
- * bulge — big and upright in the middle, smaller and leaning away towards the
- * edges, as if laid over a ball — so the flat grid reads as space.
+ * each a softly rounded 4:3 card large enough to read, laid on a flat plane
+ * tipped back like a runway and drifting up it, a little sideways — near
+ * cards large at the bottom, far ones smaller towards the top. A flat plane
+ * keeps every shot a true rectangle, only foreshortened (user, 2026-11-14:
+ * the ball before it bent the shots out of shape).
  *
- * attachShotField(canvas, { photos }) → cleanup. One 2D canvas; each tile is
- * drawn once into a rounded square and then laid down with the bulge's local
- * skew. Still under prefers-reduced-motion; asleep while off screen.
+ * attachShotField(canvas, { photos }) → cleanup. One 2D canvas; each card is
+ * drawn once and then laid down with the plane's perspective at its place.
+ * Still under prefers-reduced-motion; asleep while off screen.
  */
 
 // The grid's step across, as a share of the screen, and the card's width in
@@ -17,6 +19,10 @@ const ASPECT = 3 / 4;
 // The grid leans this far, in radians, and drifts this many cells a second.
 const LEAN = -0.2;
 const DRIFT = { x: 0.05, y: -0.16 };
+// How far the plane is tipped back, in radians, and how far off the eye is,
+// as a multiple of the screen's longer side.
+const TIP = 0.62;
+const EYE = 1.5;
 // How round the cards are, as a share of their width.
 const CORNER = 0.05;
 const SPRITE = 560;
@@ -78,18 +84,14 @@ export function attachShotField(canvas, { photos = [] } = {}) {
   }
 
   /*
-   * The bulge: a point of the flat field, measured from the middle, moves in
-   * along its ray as though wrapped over a ball of radius `reach` — sin(r)/r.
-   * Past a quarter turn it is round the back and not drawn.
+   * The plane: a point of the flat field, measured from the middle, tipped
+   * back by TIP and seen from EYE away — the higher it lies, the further off
+   * and the smaller. `scale` is how near it is, 1 at the middle.
    */
-  function bulge(x, y, reach) {
-    const r = Math.hypot(x, y) / reach;
-    if (r < 1e-4) {
-      return { x, y, depth: 1 };
-    }
-    const angle = Math.min(r, Math.PI / 2);
-    const scale = Math.sin(angle) / r;
-    return { x: x * scale, y: y * scale, depth: Math.cos(angle) };
+  function onPlane(x, y, eye) {
+    const away = -y * Math.sin(TIP);
+    const scale = eye / (eye + away);
+    return { x: x * scale, y: y * Math.cos(TIP) * scale, scale };
   }
 
   function draw() {
@@ -105,7 +107,7 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     const halfWide = (cell * TILE) / 2;
     const halfTall = halfWide * ASPECT;
     const rowStep = halfTall * 2 + cell * (1 - TILE);
-    const reach = Math.max(width, height) * 0.46;
+    const eye = Math.max(width, height) * EYE;
     const cos = Math.cos(LEAN);
     const sin = Math.sin(LEAN);
     // The grid's own axes on screen, leaning.
@@ -115,25 +117,31 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     const cy = height / 2 + pointer.y * 16;
     const shiftX = travel.x - Math.floor(travel.x);
     const shiftY = travel.y - Math.floor(travel.y);
-    const span = Math.ceil((reach * 1.7) / rowStep) + 1;
+    // Far rows shrink, so the plane needs more of them above than below.
+    const below = Math.ceil(height / rowStep) + 1;
+    const above = Math.ceil((height * 3) / rowStep) + 2;
+    const columns = Math.ceil((width * 2.2) / cell) + 2;
 
-    for (let row = -span; row <= span; row += 1) {
-      for (let column = -span; column <= span; column += 1) {
+    for (let row = -above; row <= below; row += 1) {
+      for (let column = -columns; column <= columns; column += 1) {
         // Where the tile sits on the flat field, leaning, relative to the middle.
         const u = (column + shiftX) * cell;
         const v = (row + shiftY) * rowStep;
         const fx = u * along.x + v * across.x;
         const fy = u * along.y + v * across.y;
-        const centre = bulge(fx, fy, reach);
-        if (centre.depth <= 0.02) {
+        const centre = onPlane(fx, fy, eye);
+        // Far off, the cards fade into the paper rather than end at a line.
+        const fade = Math.min(1, (centre.scale - 0.32) / 0.22);
+        const offside = Math.abs(centre.x) - halfWide * 2 > width / 2;
+        if (fade <= 0 || offside || Math.abs(centre.y) > height) {
           continue;
         }
-        // The tile's local skew: where its own two half-axes land on the bulge.
-        const right = bulge(fx + along.x * halfWide, fy + along.y * halfWide, reach);
-        const down = bulge(fx + across.x * halfTall, fy + across.y * halfTall, reach);
+        // The card's own two half-axes, as the plane foreshortens them here.
+        const right = onPlane(fx + along.x * halfWide, fy + along.y * halfWide, eye);
+        const down = onPlane(fx + across.x * halfTall, fy + across.y * halfTall, eye);
         const sprite =
           sprites[pick(column - Math.floor(travel.x), row - Math.floor(travel.y), sprites.length)];
-        context.globalAlpha = Math.min(1, centre.depth * 3);
+        context.globalAlpha = fade;
         context.setTransform(
           (right.x - centre.x) * ratio,
           (right.y - centre.y) * ratio,
