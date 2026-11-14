@@ -701,6 +701,8 @@ button.ai-pill {
 }
 
 .ai-concepts__title {
+  position: relative;
+  z-index: 1;
   margin: 0;
   font-size: clamp(56px, 9vw, 150px);
   font-weight: 600;

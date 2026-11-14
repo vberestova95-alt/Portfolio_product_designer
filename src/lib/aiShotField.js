@@ -1,14 +1,16 @@
 /*
- * The UI concepts on the AI home: an endless field of whole Dribbble shots,
- * each a softly rounded 4:3 card large enough to read, laid on a flat plane
- * tipped back like a runway and drifting up it, a little sideways — near
- * cards large at the bottom, far ones smaller towards the top. A flat plane
- * keeps every shot a true rectangle, only foreshortened (user, 2026-11-14:
- * the ball before it bent the shots out of shape).
+ * The UI concepts on the AI home: an endless field of whole Dribbble shots
+ * drifting up and a little sideways over a ball — large in the middle,
+ * smaller and turning away towards the edges, so the grid reads as space.
+ * Each card is a squircle, between a square and a circle, and bends with
+ * the ball as one smooth surface (a fine mesh in WebGL) rather than being
+ * skewed whole, so no shot is pulled out of proportion (user, 2026-11-14).
  *
- * attachShotField(canvas, { photos }) → cleanup. One 2D canvas; each card is
- * drawn once and then laid down with the plane's perspective at its place.
- * Still under prefers-reduced-motion; asleep while off screen.
+ * Without WebGL the cards lie on a flat plane tipped back like a runway,
+ * which keeps them true rectangles with nothing but foreshortening.
+ *
+ * attachShotField(canvas, { photos }) → cleanup. Still under
+ * prefers-reduced-motion; asleep while off screen.
  */
 
 // The grid's step across, as a share of the screen, and the card's width in
@@ -19,13 +21,67 @@ const ASPECT = 3 / 4;
 // The grid leans this far, in radians, and drifts this many cells a second.
 const LEAN = -0.2;
 const DRIFT = { x: 0.05, y: -0.16 };
-// How far the plane is tipped back, in radians, and how far off the eye is,
-// as a multiple of the screen's longer side.
+// The ball's radius, as a share of the screen's longer side.
+const REACH = 0.5;
+// The card's outline: |x|^p + |y|^p = 1 — 2 a circle, higher towards a square.
+const SQUIRCLE = 5;
+// Each card is bent through this many steps each way.
+const MESH = 12;
+// The flat fallback: how far its plane is tipped back, in radians, how far
+// off the eye is, as a multiple of the longer side, and how round the cards are.
 const TIP = 0.62;
 const EYE = 1.5;
-// How round the cards are, as a share of their width.
 const CORNER = 0.05;
 const SPRITE = 560;
+// The WebGL cards' sheet: five across, six down, in a power-of-two square.
+const SHEET = 2048;
+const SHEET_COLUMNS = 5;
+const SHEET_ROWS = 6;
+
+const VERTEX = `
+attribute vec2 corner;
+uniform vec2 resolution;
+uniform vec2 middle;
+uniform vec2 place;
+uniform vec2 along;
+uniform vec2 across;
+uniform vec2 extent;
+uniform float reach;
+varying vec2 local;
+varying float depth;
+void main() {
+  // The card's point on the flat field, then wrapped over the ball: it moves
+  // in along its ray by sin(r)/r, and past a quarter turn is round the back.
+  vec2 p = place + along * corner.x * extent.x + across * corner.y * extent.y;
+  float r = length(p) / reach;
+  float angle = min(r, 1.5707963);
+  float scale = r < 0.0001 ? 1.0 : sin(angle) / r;
+  vec2 at = middle + p * scale;
+  depth = cos(angle);
+  local = corner;
+  vec2 clip = at / resolution * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT = `
+precision mediump float;
+uniform sampler2D sheet;
+uniform vec4 cell;
+uniform float power;
+varying vec2 local;
+varying float depth;
+void main() {
+  vec2 a = abs(local);
+  float shape = pow(a.x, power) + pow(a.y, power);
+  float edge = 1.0 - smoothstep(0.94, 1.0, shape);
+  // Towards the ball's rim the cards thin away into the paper.
+  float alpha = edge * clamp((depth - 0.04) * 4.0, 0.0, 1.0);
+  vec2 uv = local * 0.5 + 0.5;
+  vec3 color = texture2D(sheet, cell.xy + uv * cell.zw).rgb;
+  gl_FragColor = vec4(color * alpha, alpha);
+}
+`;
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -37,7 +93,7 @@ function loadImage(src) {
   });
 }
 
-// A whole shot as a rounded card, drawn once so the field only lays it down.
+// A whole shot as a rounded card, for the flat fallback.
 function toSprite(image) {
   const sprite = document.createElement('canvas');
   sprite.width = SPRITE;
@@ -56,12 +112,131 @@ function pick(column, row, count) {
   return Math.floor((value - Math.floor(value)) * count);
 }
 
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+}
+
+/*
+ * The WebGL side: one bent mesh, drawn once per card with the card's place
+ * and its cell on a sheet holding every shot. Null when WebGL is missing.
+ */
+function createGlCards(canvas) {
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
+  if (!gl) {
+    return null;
+  }
+  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  if (!vertex || !fragment) {
+    return null;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    return null;
+  }
+  gl.useProgram(program);
+
+  const points = [];
+  for (let row = 0; row <= MESH; row += 1) {
+    for (let column = 0; column <= MESH; column += 1) {
+      points.push((column / MESH) * 2 - 1, (row / MESH) * 2 - 1);
+    }
+  }
+  const order = [];
+  for (let row = 0; row < MESH; row += 1) {
+    for (let column = 0; column < MESH; column += 1) {
+      const at = row * (MESH + 1) + column;
+      order.push(at, at + 1, at + MESH + 1, at + 1, at + MESH + 2, at + MESH + 1);
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
+  const corner = gl.getAttribLocation(program, 'corner');
+  gl.enableVertexAttribArray(corner);
+  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  const uniforms = Object.fromEntries(
+    ['resolution', 'middle', 'place', 'along', 'across', 'extent', 'reach', 'cell', 'power'].map(
+      (name) => [name, gl.getUniformLocation(program, name)],
+    ),
+  );
+  gl.uniform1f(uniforms.power, SQUIRCLE);
+  const texture = gl.createTexture();
+  let cells = [];
+
+  return {
+    get count() {
+      return cells.length;
+    },
+
+    setShots(images) {
+      const sheet = document.createElement('canvas');
+      sheet.width = SHEET;
+      sheet.height = SHEET;
+      const context = sheet.getContext('2d');
+      const width = Math.floor(SHEET / SHEET_COLUMNS);
+      const height = Math.floor(SHEET / SHEET_ROWS);
+      cells = images.slice(0, SHEET_COLUMNS * SHEET_ROWS).map((image, index) => {
+        const x = (index % SHEET_COLUMNS) * width;
+        const y = Math.floor(index / SHEET_COLUMNS) * height;
+        context.drawImage(image, x, y, width, height);
+        // A pixel in from each side, so a softer level never takes in a neighbour.
+        return [(x + 1) / SHEET, (y + 1) / SHEET, (width - 2) / SHEET, (height - 2) / SHEET];
+      });
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    },
+
+    // `cards` are { x, y, shot } on the flat field; the rest is in device pixels.
+    draw({ cards, middle, along, across, half, reach }) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!cells.length) {
+        return;
+      }
+      gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+      gl.uniform2f(uniforms.middle, middle.x, middle.y);
+      gl.uniform2f(uniforms.along, along.x, along.y);
+      gl.uniform2f(uniforms.across, across.x, across.y);
+      gl.uniform2f(uniforms.extent, half.x, half.y);
+      gl.uniform1f(uniforms.reach, reach);
+      for (const card of cards) {
+        const cell = cells[card.shot];
+        gl.uniform2f(uniforms.place, card.x, card.y);
+        gl.uniform4f(uniforms.cell, cell[0], cell[1], cell[2], cell[3]);
+        gl.drawElements(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0);
+      }
+    },
+  };
+}
+
 export function attachShotField(canvas, { photos = [] } = {}) {
   if (!canvas || !photos.length) {
     return () => {};
   }
 
-  const context = canvas.getContext('2d');
+  const glCards = createGlCards(canvas);
+  const context = glCards ? null : canvas.getContext('2d');
+  // A canvas that took WebGL but could not run it has no 2D left to fall back on.
+  if (!glCards && !context) {
+    return () => {};
+  }
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let sprites = [];
@@ -83,10 +258,64 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     canvas.height = Math.max(1, Math.round(height * ratio));
   }
 
+  // The grid's measures for the screen as it is now.
+  function layout() {
+    // On a tall phone screen the shorter side alone would make the cards tiny.
+    const base = Math.max(Math.min(width, height), Math.max(width, height) * 0.62);
+    const cell = base * CELL;
+    const halfWide = (cell * TILE) / 2;
+    const halfTall = halfWide * ASPECT;
+    return {
+      cell,
+      halfWide,
+      halfTall,
+      rowStep: halfTall * 2 + cell * (1 - TILE),
+      along: { x: Math.cos(LEAN), y: Math.sin(LEAN) },
+      across: { x: -Math.sin(LEAN), y: Math.cos(LEAN) },
+      cx: width / 2 + pointer.x * 24,
+      cy: height / 2 + pointer.y * 16,
+      shiftX: travel.x - Math.floor(travel.x),
+      shiftY: travel.y - Math.floor(travel.y),
+    };
+  }
+
+  // Each card's place on the flat field, relative to the middle, and its shot.
+  function* cardsIn(grid, rowsAbove, rowsBelow, columns, count) {
+    for (let row = -rowsAbove; row <= rowsBelow; row += 1) {
+      for (let column = -columns; column <= columns; column += 1) {
+        const u = (column + grid.shiftX) * grid.cell;
+        const v = (row + grid.shiftY) * grid.rowStep;
+        yield {
+          x: u * grid.along.x + v * grid.across.x,
+          y: u * grid.along.y + v * grid.across.y,
+          shot: pick(column - Math.floor(travel.x), row - Math.floor(travel.y), count),
+        };
+      }
+    }
+  }
+
+  function drawBall() {
+    const grid = layout();
+    const reach = Math.max(width, height) * REACH;
+    // Only cards with some part still on the near side of the ball.
+    const rows = Math.ceil((reach * Math.PI) / 2 / grid.rowStep) + 1;
+    const columns = Math.ceil((reach * Math.PI) / 2 / grid.cell) + 1;
+    const cards = [...cardsIn(grid, rows, rows, columns, glCards.count)]
+      .filter((card) => Math.hypot(card.x, card.y) < reach * 1.62 + grid.halfWide)
+      .map((card) => ({ x: card.x * ratio, y: card.y * ratio, shot: card.shot }));
+    glCards.draw({
+      cards,
+      middle: { x: grid.cx * ratio, y: grid.cy * ratio },
+      along: grid.along,
+      across: grid.across,
+      half: { x: grid.halfWide * ratio, y: grid.halfTall * ratio },
+      reach: reach * ratio,
+    });
+  }
+
   /*
-   * The plane: a point of the flat field, measured from the middle, tipped
-   * back by TIP and seen from EYE away — the higher it lies, the further off
-   * and the smaller. `scale` is how near it is, 1 at the middle.
+   * The flat fallback: a point of the field tipped back by TIP and seen from
+   * EYE away — the higher it lies, the further off and the smaller.
    */
   function onPlane(x, y, eye) {
     const away = -y * Math.sin(TIP);
@@ -94,66 +323,57 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     return { x: x * scale, y: y * Math.cos(TIP) * scale, scale };
   }
 
-  function draw() {
+  function drawFlat() {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
     if (!sprites.length) {
       return;
     }
-
-    // On a tall phone screen the shorter side alone would make the tiles tiny.
-    const base = Math.max(Math.min(width, height), Math.max(width, height) * 0.62);
-    const cell = base * CELL;
-    const halfWide = (cell * TILE) / 2;
-    const halfTall = halfWide * ASPECT;
-    const rowStep = halfTall * 2 + cell * (1 - TILE);
+    const grid = layout();
     const eye = Math.max(width, height) * EYE;
-    const cos = Math.cos(LEAN);
-    const sin = Math.sin(LEAN);
-    // The grid's own axes on screen, leaning.
-    const along = { x: cos, y: sin };
-    const across = { x: -sin, y: cos };
-    const cx = width / 2 + pointer.x * 24;
-    const cy = height / 2 + pointer.y * 16;
-    const shiftX = travel.x - Math.floor(travel.x);
-    const shiftY = travel.y - Math.floor(travel.y);
     // Far rows shrink, so the plane needs more of them above than below.
-    const below = Math.ceil(height / rowStep) + 1;
-    const above = Math.ceil((height * 3) / rowStep) + 2;
-    const columns = Math.ceil((width * 2.2) / cell) + 2;
-
-    for (let row = -above; row <= below; row += 1) {
-      for (let column = -columns; column <= columns; column += 1) {
-        // Where the tile sits on the flat field, leaning, relative to the middle.
-        const u = (column + shiftX) * cell;
-        const v = (row + shiftY) * rowStep;
-        const fx = u * along.x + v * across.x;
-        const fy = u * along.y + v * across.y;
-        const centre = onPlane(fx, fy, eye);
-        // Far off, the cards fade into the paper rather than end at a line.
-        const fade = Math.min(1, (centre.scale - 0.32) / 0.22);
-        const offside = Math.abs(centre.x) - halfWide * 2 > width / 2;
-        if (fade <= 0 || offside || Math.abs(centre.y) > height) {
-          continue;
-        }
-        // The card's own two half-axes, as the plane foreshortens them here.
-        const right = onPlane(fx + along.x * halfWide, fy + along.y * halfWide, eye);
-        const down = onPlane(fx + across.x * halfTall, fy + across.y * halfTall, eye);
-        const sprite =
-          sprites[pick(column - Math.floor(travel.x), row - Math.floor(travel.y), sprites.length)];
-        context.globalAlpha = fade;
-        context.setTransform(
-          (right.x - centre.x) * ratio,
-          (right.y - centre.y) * ratio,
-          (down.x - centre.x) * ratio,
-          (down.y - centre.y) * ratio,
-          (cx + centre.x) * ratio,
-          (cy + centre.y) * ratio,
-        );
-        context.drawImage(sprite, -1, -1, 2, 2);
+    const below = Math.ceil(height / grid.rowStep) + 1;
+    const above = Math.ceil((height * 3) / grid.rowStep) + 2;
+    const columns = Math.ceil((width * 2.2) / grid.cell) + 2;
+    for (const card of cardsIn(grid, above, below, columns, sprites.length)) {
+      const centre = onPlane(card.x, card.y, eye);
+      // Far off, the cards fade into the paper rather than end at a line.
+      const fade = Math.min(1, (centre.scale - 0.32) / 0.22);
+      const offside = Math.abs(centre.x) - grid.halfWide * 2 > width / 2;
+      if (fade <= 0 || offside || Math.abs(centre.y) > height) {
+        continue;
       }
+      // The card's own two half-axes, as the plane foreshortens them here.
+      const right = onPlane(
+        card.x + grid.along.x * grid.halfWide,
+        card.y + grid.along.y * grid.halfWide,
+        eye,
+      );
+      const down = onPlane(
+        card.x + grid.across.x * grid.halfTall,
+        card.y + grid.across.y * grid.halfTall,
+        eye,
+      );
+      context.globalAlpha = fade;
+      context.setTransform(
+        (right.x - centre.x) * ratio,
+        (right.y - centre.y) * ratio,
+        (down.x - centre.x) * ratio,
+        (down.y - centre.y) * ratio,
+        (grid.cx + centre.x) * ratio,
+        (grid.cy + centre.y) * ratio,
+      );
+      context.drawImage(sprites[card.shot], -1, -1, 2, 2);
     }
     context.globalAlpha = 1;
+  }
+
+  function draw() {
+    if (glCards) {
+      drawBall();
+    } else {
+      drawFlat();
+    }
   }
 
   function tick(now) {
@@ -172,7 +392,12 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     }
     // The shots load only once the field first comes near the screen.
     loading ??= Promise.all(photos.map(loadImage)).then((images) => {
-      sprites = images.filter(Boolean).map(toSprite);
+      const loaded = images.filter(Boolean);
+      if (glCards) {
+        glCards.setShots(loaded);
+      } else {
+        sprites = loaded.map(toSprite);
+      }
       draw();
     });
     if (reduceMotion) {
