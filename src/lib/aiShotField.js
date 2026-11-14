@@ -15,14 +15,16 @@
 
 // The grid's step across, as a share of the screen, and the card's width in
 // it; rows are the card's height plus the same gap.
-const CELL = 0.48;
-const TILE = 0.86;
+const CELL = 0.58;
+const TILE = 0.84;
+// The shot's share of its card; the rest is a margin in the shot's own colour.
+const INSET = 0.74;
 const ASPECT = 3 / 4;
 // The grid leans this far, in radians, and drifts this many cells a second.
 const LEAN = -0.2;
 const DRIFT = { x: 0.05, y: -0.16 };
 // The ball's radius, as a share of the screen's longer side.
-const REACH = 0.5;
+const REACH = 0.68;
 // The card's outline: |x|^p + |y|^p = 1 — 2 a circle, higher towards a square.
 const SQUIRCLE = 5;
 // Each card is bent through this many steps each way.
@@ -33,10 +35,12 @@ const TIP = 0.62;
 const EYE = 1.5;
 const CORNER = 0.05;
 const SPRITE = 560;
-// The WebGL cards' sheet: five across, six down, in a power-of-two square.
-const SHEET = 2048;
+// The WebGL cards' sheet: five across, six down, in a power-of-two square,
+// large enough for a card's full size on a sharp screen where the GPU allows.
+const SHEETS = [4096, 2048];
 const SHEET_COLUMNS = 5;
 const SHEET_ROWS = 6;
+const GUTTER = 16;
 
 const VERTEX = `
 attribute vec2 corner;
@@ -68,7 +72,9 @@ const FRAGMENT = `
 precision mediump float;
 uniform sampler2D sheet;
 uniform vec4 cell;
+uniform vec3 paper;
 uniform float power;
+uniform float inset;
 varying vec2 local;
 varying float depth;
 void main() {
@@ -77,8 +83,12 @@ void main() {
   float edge = 1.0 - smoothstep(0.94, 1.0, shape);
   // Towards the ball's rim the cards thin away into the paper.
   float alpha = edge * clamp((depth - 0.04) * 4.0, 0.0, 1.0);
-  vec2 uv = local * 0.5 + 0.5;
-  vec3 color = texture2D(sheet, cell.xy + uv * cell.zw).rgb;
+  // The shot sits inside the card, its corners rounded, on its own colour.
+  vec2 shot = local / inset;
+  vec2 bend = max(abs(shot) - vec2(1.0 - 0.07), 0.0);
+  float within = 1.0 - smoothstep(0.072, 0.075, length(bend));
+  vec2 uv = clamp(shot * 0.5 + 0.5, 0.0, 1.0);
+  vec3 color = mix(paper, texture2D(sheet, cell.xy + uv * cell.zw).rgb, within);
   gl_FragColor = vec4(color * alpha, alpha);
 }
 `;
@@ -110,6 +120,32 @@ function toSprite(image) {
 function pick(column, row, count) {
   const value = Math.sin(column * 127.1 + row * 311.7) * 43758.5453;
   return Math.floor((value - Math.floor(value)) * count);
+}
+
+// A shot's own background: the colour most of a thin frame round its edge
+// is, read in coarse steps so a flat fill wins over the odd picture. 0–1.
+function paperOf(context, x, y, width, height) {
+  const band = 6;
+  const counts = new Map();
+  for (const [left, top, wide, tall] of [
+    [x + 2, y + 2, width - 4, band],
+    [x + 2, y + height - band - 2, width - 4, band],
+    [x + 2, y + 2, band, height - 4],
+    [x + width - band - 2, y + 2, band, height - 4],
+  ]) {
+    const data = context.getImageData(left, top, wide, tall).data;
+    for (let index = 0; index < data.length; index += 4) {
+      const key = (data[index] >> 3) * 1024 + (data[index + 1] >> 3) * 32 + (data[index + 2] >> 3);
+      const entry = counts.get(key) ?? { count: 0, sums: [0, 0, 0] };
+      entry.count += 1;
+      entry.sums[0] += data[index];
+      entry.sums[1] += data[index + 1];
+      entry.sums[2] += data[index + 2];
+      counts.set(key, entry);
+    }
+  }
+  const most = [...counts.values()].reduce((best, entry) => (entry.count > best.count ? entry : best));
+  return most.sums.map((sum) => sum / most.count / 255);
 }
 
 function compile(gl, type, source) {
@@ -166,12 +202,14 @@ function createGlCards(canvas) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const uniforms = Object.fromEntries(
-    ['resolution', 'middle', 'place', 'along', 'across', 'extent', 'reach', 'cell', 'power'].map(
+    ['resolution', 'middle', 'place', 'along', 'across', 'extent', 'reach', 'cell', 'power', 'paper', 'inset'].map(
       (name) => [name, gl.getUniformLocation(program, name)],
     ),
   );
   gl.uniform1f(uniforms.power, SQUIRCLE);
+  gl.uniform1f(uniforms.inset, INSET);
   const texture = gl.createTexture();
+  const sheetSide = SHEETS.find((side) => side <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) ?? 2048;
   let cells = [];
 
   return {
@@ -181,17 +219,25 @@ function createGlCards(canvas) {
 
     setShots(images) {
       const sheet = document.createElement('canvas');
-      sheet.width = SHEET;
-      sheet.height = SHEET;
-      const context = sheet.getContext('2d');
-      const width = Math.floor(SHEET / SHEET_COLUMNS);
-      const height = Math.floor(SHEET / SHEET_ROWS);
+      sheet.width = sheetSide;
+      sheet.height = sheetSide;
+      const context = sheet.getContext('2d', { willReadFrequently: true });
+      const width = Math.floor(sheetSide / SHEET_COLUMNS);
+      const height = Math.floor(sheetSide / SHEET_ROWS);
       cells = images.slice(0, SHEET_COLUMNS * SHEET_ROWS).map((image, index) => {
         const x = (index % SHEET_COLUMNS) * width;
         const y = Math.floor(index / SHEET_COLUMNS) * height;
-        context.drawImage(image, x, y, width, height);
-        // A pixel in from each side, so a softer level never takes in a neighbour.
-        return [(x + 1) / SHEET, (y + 1) / SHEET, (width - 2) / SHEET, (height - 2) / SHEET];
+        // The shot sits inside a gutter of its own background, so the softer
+        // levels further off blend its edge with that colour, never a neighbour.
+        const inner = [x + GUTTER, y + GUTTER, width - GUTTER * 2, height - GUTTER * 2];
+        context.drawImage(image, ...inner);
+        const paper = paperOf(context, ...inner);
+        context.fillStyle = `rgb(${paper.map((value) => Math.round(value * 255)).join(' ')})`;
+        context.fillRect(x, y, width, GUTTER);
+        context.fillRect(x, y + height - GUTTER, width, GUTTER);
+        context.fillRect(x, y, GUTTER, height);
+        context.fillRect(x + width - GUTTER, y, GUTTER, height);
+        return { box: inner.map((value) => value / sheetSide), paper };
       });
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
@@ -219,7 +265,8 @@ function createGlCards(canvas) {
       for (const card of cards) {
         const cell = cells[card.shot];
         gl.uniform2f(uniforms.place, card.x, card.y);
-        gl.uniform4f(uniforms.cell, cell[0], cell[1], cell[2], cell[3]);
+        gl.uniform4f(uniforms.cell, ...cell.box);
+        gl.uniform3f(uniforms.paper, ...cell.paper);
         gl.drawElements(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0);
       }
     },
