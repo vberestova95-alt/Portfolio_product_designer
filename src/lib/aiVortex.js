@@ -14,7 +14,7 @@
  *
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
  * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
- * height of every rush. `frames` are { src, crop, project }, `crop` being
+ * height of every rush; `silk` draws the comets as gradient ribbons. `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
@@ -31,6 +31,17 @@ const TWIST = 2.6;
 // The comets' offscreen canvas is this many times smaller than the screen.
 const TRAIL_SCALE = 6;
 const COMET_COLORS = ['#1d3bff', '#ff6a1f', '#ffd21f', '#ff2a8a', '#22d3ff', '#7a2bff'];
+/*
+ * With `silk` (the AI subdomain) the comets are silk ribbons instead, each one gradient from its tail to the bead:
+ * lavender into violet, magenta, red-orange and a pale peach — the one family
+ * in a few orders, so no two neighbours run alike.
+ */
+const RIBBONS = [
+  ['#c9bcff', '#9a5cff', '#d23ac8', '#ff4a26', '#ffd9c4'],
+  ['#ffe0cf', '#ff7a3d', '#ff3a2e', '#b43ad6', '#d6ccff'],
+  ['#d8d0ff', '#7d62ff', '#c93fd6', '#ff6a3a', '#ffe6d6'],
+  ['#ffd0bd', '#ff5a36', '#e2348f', '#8f6bff', '#e6e0ff'],
+];
 // How fast the swirl turns while a frame is pointed at, as a share of normal:
 // it comes to rest, so the frame stays under the pointer to be clicked.
 const HOVER_PACE = 0;
@@ -191,6 +202,7 @@ export function attachAiVortex(
     onPick = () => {},
     onSelect = () => {},
     onSurge = null,
+    silk = false,
   } = {},
 ) {
   if (!canvas) {
@@ -231,6 +243,7 @@ export function attachAiVortex(
     phase: (index * 0.618) % 1,
     tile: index,
     comet: COMET_COLORS[index % COMET_COLORS.length],
+    ribbon: RIBBONS[index % RIBBONS.length],
     // A little scatter, so the arms read as a swirl and not as four lines.
     jitter: ((index * 37) % 11) / 11 - 0.5,
     speed: 0.85 + ((index * 13) % 7) / 20,
@@ -330,7 +343,38 @@ export function attachAiVortex(
       const fadeIn = Math.min(1, phase / 0.08);
 
       // Past ~70% of the trip an item starts to leave a comet behind it.
-      if (phase > 0.68) {
+      // It follows the item's own curve, a wide soft veil under a narrower
+      // band, so it reads as a fold of silk rather than a line.
+      if (silk && phase > 0.66) {
+        const heat = Math.min(1, (phase - 0.66) / 0.22);
+        const path = [];
+        for (let step = 0; step <= 6; step += 1) {
+          path.push(place(item, Math.max(0, phase - 0.22 * (1 - step / 6)), inner, outer, cx, cy));
+        }
+        const tail = path[0];
+        const [lavender, violet, magenta, flame, peach] = item.ribbon;
+        const gradient = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);
+        gradient.addColorStop(0, `${lavender}00`);
+        gradient.addColorStop(0.22, `${lavender}aa`);
+        gradient.addColorStop(0.45, violet);
+        gradient.addColorStop(0.62, magenta);
+        gradient.addColorStop(0.8, flame);
+        gradient.addColorStop(1, `${peach}00`);
+        const fade = Math.min(1, heat * 1.4) * (lit ? 1 : dim);
+        trailContext.strokeStyle = gradient;
+        trailContext.lineJoin = 'round';
+        for (const [width, strength] of [
+          [size * (3.4 + heat * 2), 0.28],
+          [size * (1.5 + heat), 0.75],
+        ]) {
+          trailContext.globalAlpha = fade * strength;
+          trailContext.lineWidth = width;
+          trailContext.beginPath();
+          trailContext.moveTo(tail.x, tail.y);
+          path.slice(1).forEach((at) => trailContext.lineTo(at.x, at.y));
+          trailContext.stroke();
+        }
+      } else if (!silk && phase > 0.68) {
         const tail = place(item, Math.max(0, phase - 0.16), inner, outer, cx, cy);
         const heat = Math.min(1, (phase - 0.68) / 0.22);
         const gradient = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);

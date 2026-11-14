@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
-import { AiCasesOpen, AiExperience, AiGame, AiShots } from '../components/AiSections.jsx';
+import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
+import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
 // How long each project stays in the middle before the next one comes up.
@@ -39,10 +40,12 @@ function saveView(view) {
  * main site's AI projects link and, on its own, as the home of the AI
  * subdomain (`standalone`).
  *
- * On the subdomain (user, 2026-11-14) the cube in the middle wears the case
- * it names, the case changes with each rush of the swirl rather than on a
- * timer, the bottom row is gone, and the page scrolls on past its first
- * screen into `more`: { experiences, shots, aiCases } (components/AiSections).
+ * On the subdomain (user, 2026-11-14) the cube in the middle is frosted
+ * glass with the case it names inside, the case changes with each rush of
+ * the swirl rather than on a timer, the bottom row is gone, and the page
+ * goes on a screen at a time into `more`: { experiences }
+ * (components/AiSections) — the concepts, the cases as a list (unless the
+ * first screen already is one) and the game.
  */
 export function AiLandingConcept({
   page,
@@ -114,6 +117,7 @@ export function AiLandingConcept({
       },
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
+      silk: standalone,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
       onSurge: standalone
         ? () => {
@@ -141,6 +145,21 @@ export function AiLandingConcept({
     );
     return () => window.clearTimeout(timer);
   }, [standalone, carousel, active, held, projects.length]);
+
+  // A screen at a time, on the subdomain's home only.
+  useEffect(() => {
+    if (!standalone) {
+      return undefined;
+    }
+    document.documentElement.classList.add('ai-snap');
+    const detach = attachScreenPager(() => [
+      ...document.querySelectorAll('.ai-concept > .ai-hero, .ai-concept > .ai-more'),
+    ]);
+    return () => {
+      detach();
+      document.documentElement.classList.remove('ai-snap');
+    };
+  }, [standalone]);
 
   const current = projects[active];
   // The case's own first detail inside the cube; its cover when it has none.
@@ -188,7 +207,12 @@ export function AiLandingConcept({
           <WorkList items={projects} />
         ) : (
           <div className="ai-hero__center">
-            <CubeShape shapeRef={shapeRef} className="ai-hero__shape" detail={cubeDetail} />
+            <CubeShape
+              shapeRef={shapeRef}
+              className="ai-hero__shape"
+              detail={cubeDetail}
+              frosted={standalone}
+            />
             {carousel ? (
               <div
                 className="ai-hero__copy"
@@ -251,8 +275,8 @@ export function AiLandingConcept({
       {standalone && more ? (
         <>
           <AiExperience experiences={more.experiences} />
-          <AiShots shots={more.shots} />
-          <AiCasesOpen items={more.aiCases} details={aiLandingDetails} />
+          <AiConcepts />
+          {view === 'list' ? null : <AiCases items={projects} />}
           <AiGame />
         </>
       ) : null}

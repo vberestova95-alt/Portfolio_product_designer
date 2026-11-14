@@ -34,12 +34,13 @@ export function projectFrames(item, caseStudy, limit = 4) {
 
 /*
  * The blue cube in its clear shell (lib/aiCube.js), over a plain square
- * fallback. `detail` ({ src, crop }) puts a case's interface inside it.
+ * fallback. `detail` ({ src, crop }) puts a case's interface inside it;
+ * `frosted` makes it milky glass instead of blue.
  */
-export function CubeShape({ className = '', shapeRef, detail = null }) {
+export function CubeShape({ className = '', shapeRef, detail = null, frosted = false }) {
   const canvasRef = useRef(null);
 
-  useEffect(() => attachAiCube(canvasRef.current), []);
+  useEffect(() => attachAiCube(canvasRef.current, { frosted }), [frosted]);
 
   useEffect(() => {
     if (detail?.src) {

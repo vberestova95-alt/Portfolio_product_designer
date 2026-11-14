@@ -11,6 +11,10 @@
  * being [left, top, side]) puts that piece of interface on the core's faces,
  * running like liquid under the blue's sheen; the next one fades in while the
  * cube whirls round. Without one the core stays plain blue.
+ *
+ * `frosted` (the AI subdomain) trades the blue for milky glass, turning
+ * corner-on: the case pressed right up under it, sharp along the bottom and
+ * fading into frost towards the top, still running like liquid.
  */
 
 const VERTEX = `
@@ -27,6 +31,7 @@ uniform sampler2D pictureFrom;
 uniform sampler2D pictureTo;
 uniform float blend;
 uniform float textured;
+uniform float spin;
 
 mat3 rotation(float yaw, float pitch) {
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
@@ -49,12 +54,20 @@ mat3 turn;
 
 float core(vec3 p) {
   vec3 q = turn * p;
+#ifdef FROSTED
+  return roundBox(q, vec3(0.555), 0.16) + ripple(q, 0.012, 1.2);
+#else
   return roundBox(q, vec3(0.4), 0.13) + ripple(q, 0.032, 1.2);
+#endif
 }
 
 float shell(vec3 p) {
   vec3 q = turn * p;
+#ifdef FROSTED
+  return roundBox(q, vec3(0.6), 0.2) + ripple(q * 1.2, 0.02, 0.7);
+#else
   return roundBox(q, vec3(0.66), 0.4) + ripple(q * 1.2, 0.05, 0.7);
+#endif
 }
 
 vec3 normalOf(vec3 p, bool inner) {
@@ -81,7 +94,7 @@ float march(vec3 origin, vec3 direction, bool inner) {
 
 // The case's interface on whichever face the point is on, running slowly like
 // liquid; the last case's fades out under the next one.
-vec3 picture(vec3 q, vec3 n) {
+vec3 picture(vec3 q, vec3 n, float blur) {
   vec3 a = abs(n);
   vec2 f;
   if (a.z >= a.x && a.z >= a.y) {
@@ -94,12 +107,23 @@ vec3 picture(vec3 q, vec3 n) {
   f = f / 0.84 + 0.5;
   f += 0.02 * vec2(sin(f.y * 7.0 + time * 1.1), sin(f.x * 6.0 - time * 0.9));
   f = clamp(f, 0.004, 0.996);
+#ifdef FROSTED
+  // Seen through frosted glass: blur picks a smaller, softer level of it.
+  return mix(texture2D(pictureFrom, f, blur).rgb, texture2D(pictureTo, f, blur).rgb, blend);
+#else
   return mix(texture2D(pictureFrom, f).rgb, texture2D(pictureTo, f).rgb, blend);
+#endif
 }
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * resolution) / resolution.y;
-  turn = rotation(time * 0.32 + tilt.x, 0.55 + sin(time * 0.21) * 0.25 + tilt.y);
+#ifdef FROSTED
+  // Tipped corner-on, so it reads as a rounded hexagon, and turning; a new
+  // case gives it an extra quarter turn.
+  turn = rotation(0.785 + time * 0.3 + spin + tilt.x, 0.62 + sin(time * 0.19) * 0.08 + tilt.y);
+#else
+  turn = rotation(time * 0.32 + spin + tilt.x, 0.55 + sin(time * 0.21) * 0.25 + tilt.y);
+#endif
 
   vec3 origin = vec3(0.0, 0.0, 4.0);
   vec3 direction = normalize(vec3(uv, -1.75));
@@ -121,6 +145,28 @@ void main() {
   // Through the shell to the core, bent a little as through water.
   vec3 inside = refract(direction, normal, 0.92);
   float coreHit = march(surface + inside * 0.01, inside, true);
+
+#ifdef FROSTED
+  // Milky glass, its faces apart in tone, brighter towards the edges; the
+  // case inside paled and softened by it, the deeper the paler.
+  vec3 frost = vec3(0.95, 0.95, 0.968) * (0.93 + 0.07 * (dot(normal, light) * 0.5 + 0.5));
+  vec3 glass = mix(frost, vec3(1.0), fresnel * 0.8);
+  float cover = 0.6 + fresnel * 0.32;
+  if (coreHit > 0.0) {
+    vec3 at = surface + inside * (coreHit + 0.01);
+    vec3 n = normalOf(at, true);
+    // Sharp where it lies along the bottom, frosted over towards the top.
+    float haze = smoothstep(-0.45, 0.55, at.y);
+    vec3 seen = picture(turn * at, turn * n, haze * 3.4) * (0.86 + 0.18 * max(dot(n, light), 0.0));
+    seen = mix(seen, frost, 0.04 + 0.42 * haze);
+    glass = mix(seen, glass, 0.1 + 0.25 * haze + fresnel * 0.55);
+    cover = 0.96;
+  }
+  glass += vec3(1.0) * shine * 0.3;
+  cover = clamp(cover + shine * 0.3, 0.0, 1.0);
+  gl_FragColor = vec4(glass * cover, cover);
+  return;
+#endif
 
   // Clear glass: barely there face-on, milky and bright towards its edges.
   vec3 color = mix(vec3(0.86, 0.9, 0.95), vec3(1.0), fresnel);
@@ -150,7 +196,7 @@ void main() {
     // With a case on it, its interface fills the faces and the blue stays as
     // the liquid it sits in: deep along the edges, a tint and the sheen on top.
     vec3 q = turn * p;
-    vec3 shown = picture(q, turn * n) * (0.72 + 0.38 * diffuse);
+    vec3 shown = picture(q, turn * n, 0.0) * (0.72 + 0.38 * diffuse);
     shown = mix(shown, deep + sheen * 0.4, 0.12 + rim * 0.7);
     shown += sheen * rim * 0.3 + vec3(1.0) * glint * 0.45;
     blue = mix(blue, shown, textured);
@@ -174,14 +220,14 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function attachAiCube(canvas) {
+export function attachAiCube(canvas, { frosted = false } = {}) {
   const gl = canvas?.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl) {
     return () => {};
   }
 
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, `${frosted ? '#define FROSTED\n' : ''}${FRAGMENT}`);
   if (!vertex || !fragment) {
     return () => {};
   }
@@ -207,6 +253,7 @@ export function attachAiCube(canvas) {
   const tilt = gl.getUniformLocation(program, 'tilt');
   const blend = gl.getUniformLocation(program, 'blend');
   const textured = gl.getUniformLocation(program, 'textured');
+  const spinAt = gl.getUniformLocation(program, 'spin');
   gl.uniform1i(gl.getUniformLocation(program, 'pictureFrom'), 0);
   gl.uniform1i(gl.getUniformLocation(program, 'pictureTo'), 1);
   // Two pictures: the one showing and the one fading in over it.
@@ -214,7 +261,8 @@ export function attachAiCube(canvas) {
   pictures.forEach((texture) => {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -235,7 +283,9 @@ export function attachAiCube(canvas) {
   let fade = 1;
   let shown = 0;
   let showTarget = 0;
-  let whirl = 0;
+  // The turn a new case gives the cube, and how far it has come round.
+  let spin = 0;
+  let spinTarget = 0;
   let wanted = null;
 
   canvas.classList.add('is-live');
@@ -253,6 +303,7 @@ export function attachAiCube(canvas) {
     gl.uniform1f(time, clock);
     gl.uniform1f(blend, fade);
     gl.uniform1f(textured, shown);
+    gl.uniform1f(spinAt, spin);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, pictures[0]);
     gl.activeTexture(gl.TEXTURE1);
@@ -266,9 +317,9 @@ export function attachAiCube(canvas) {
   function tick(now) {
     const delta = Math.min(0.05, (now - last) / 1000);
     last = now;
-    // A whirl spins the cube a turn faster, then eases off.
-    whirl *= Math.exp(-delta * 2.2);
-    clock += delta * (1 + whirl * 9);
+    // A new case turns the cube a quarter round, quick at first, then easing in.
+    spin += (spinTarget - spin) * Math.min(1, delta * 3.2);
+    clock += delta;
     fade = Math.min(1, fade + delta * 1.6);
     shown += (showTarget - shown) * Math.min(1, delta * 3);
     pointer.x += (pointer.tx - pointer.x) * 0.05;
@@ -312,20 +363,24 @@ export function attachAiCube(canvas) {
       if (showTarget > 0) {
         pictures.reverse();
         fade = 0;
-        whirl = 1;
+        spinTarget += Math.PI / 2;
       } else {
         fade = 1;
       }
-      gl.bindTexture(gl.TEXTURE_2D, pictures[1]);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
-      if (showTarget === 0) {
-        gl.bindTexture(gl.TEXTURE_2D, pictures[0]);
+      const upload = (texture) => {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      };
+      upload(pictures[1]);
+      if (showTarget === 0) {
+        upload(pictures[0]);
       }
       showTarget = 1;
       if (reduceMotion) {
         fade = 1;
         shown = 1;
+        spin = spinTarget;
       }
       draw();
     };
