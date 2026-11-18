@@ -38,8 +38,8 @@ float at(vec2 p) {
 
 // The mask blurred wide and soft: a few taps of an already softened level.
 float soft(vec2 p) {
-  vec2 x = vec2(texel.x * 3.0, 0.0);
-  vec2 y = vec2(0.0, texel.y * 3.0);
+  vec2 x = vec2(texel.x * 4.0, 0.0);
+  vec2 y = vec2(0.0, texel.y * 4.0);
   return at(p) * 0.4 + (at(p + x) + at(p - x) + at(p + y) + at(p - y)) * 0.15;
 }
 
@@ -76,7 +76,7 @@ void main() {
   // The mask is read through a flowing current, so its edges run and curl.
   vec2 current = vec2(fbm(uv * 4.0 + vec2(0.0, time * 0.18)),
                       fbm(uv * 4.0 + vec2(5.2, -time * 0.15))) - 0.5;
-  vec2 p = uv + current * 0.028;
+  vec2 p = uv + current * 0.038;
   float d = soft(p);
   if (d < 0.004) {
     gl_FragColor = vec4(0.0);
@@ -102,8 +102,22 @@ void main() {
   // Fine glossy veins where the streaks crowd together.
   color += 0.14 * smoothstep(0.62, 0.72, marble) * smoothstep(0.15, 0.5, d);
 
+  // Mercury (user, 2026-11-18): the liquid as a surface with a fine grain
+  // running in it, catching two lights in small sharp glints.
+  vec2 grain = vec2(fbm(p * 26.0 + current * 4.0 + vec2(time * 0.12, 0.0)),
+                    fbm(p * 26.0 + vec2(3.1, 7.7) - current * 4.0)) - 0.5;
+  vec3 normal = normalize(vec3(-slope * 12.0 + grain * 1.1, 1.0));
+  float body = smoothstep(0.08, 0.35, d);
+  // Hard-edged, as light lies on liquid metal, not a soft bloom.
+  float glint = smoothstep(0.94, 0.975, dot(normal, normalize(vec3(-0.35, 0.55, 1.0)))) +
+                0.7 * smoothstep(0.955, 0.985, dot(normal, normalize(vec3(0.5, -0.3, 1.0))));
+  glint *= body;
+  color += 0.1 * (grain.x + grain.y) * body;
+  color += vec3(0.85) * glint;
+
   // Thinner and thicker in places, so the liquid never lies flat.
   float alpha = smoothstep(0.0, 0.6, d) * (0.6 + 0.35 * marble);
+  alpha = max(alpha, min(1.0, glint) * 0.9);
   gl_FragColor = vec4(min(color, 1.0) * alpha, alpha);
 }
 `;

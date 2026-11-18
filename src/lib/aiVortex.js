@@ -209,7 +209,8 @@ export function attachAiVortex(
   const sheen = silk ? createSheen(glow) : null;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The beads as little 3D cubes; without WebGL they stay flat, drawn in 2D.
-  const beadRenderer = createBeadRenderer({ frosted: silk });
+  // Glossy and rippling on the subdomain too, as on /ai-projects (user, 2026-11-18).
+  const beadRenderer = createBeadRenderer();
 
   let tiles = [];
   let drawn = [];

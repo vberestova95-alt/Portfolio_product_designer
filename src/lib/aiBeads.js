@@ -9,10 +9,10 @@
  * createBeadRenderer({ frosted }) → { canvas, resize(width, height), setDetails(list),
  * draw(beads) } or null without WebGL. `list` is [{ image, crop, net }], `crop`
  * being [left, top, side] and `net` marking a laid-out picture of six faces
- * (lib/cubeNet.js, frosted only); `beads` are { x, y, radius, alpha, detail, beat,
- * spin }, in device pixels, drawn in the order given. `frosted` (the AI
- * subdomain) makes them small copies of its frosted cube: milky glass turned
- * corner-on, the detail pressed under it, sharp at the bottom.
+ * (lib/cubeNet.js); `beads` are { x, y, radius, alpha, detail, beat,
+ * spin }, in device pixels, drawn in the order given. `frosted` makes them
+ * small copies of a frosted cube: milky glass turned corner-on, the detail
+ * pressed under it, sharp at the bottom.
  */
 
 import { NET_GLSL } from './cubeNet.js';
@@ -124,6 +124,9 @@ vec3 face(vec3 q, vec3 n, float blur) {
   return texture2D(atlas, cell.xy + f * cell.zw, blur).rgb;
 #else
   f = clamp(f, 0.004, 0.996);
+  if (net > 0.5) {
+    f = netCell(clamp(f, 0.01, 0.99), n);
+  }
   return texture2D(atlas, cell.xy + f * cell.zw).rgb;
 #endif
 }
