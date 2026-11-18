@@ -5,7 +5,7 @@
  * soap film. The vortex draws where the comets are as a plain white mask;
  * this lays the colour over it in WebGL, blurring the mask smooth first.
  *
- * createSheen(canvas) → { mask, begin(width, height), render(time), resize() },
+ * createSheen(canvas, { level, solid }) → { mask, begin(width, height), render(time), resize() },
  * or null without WebGL (the comets are then left out). `mask` is a 2D context to draw into,
  * in CSS pixels once `begin` has set it up for the frame.
  */
@@ -30,6 +30,10 @@ precision highp float;
 uniform sampler2D mask;
 uniform float time;
 uniform vec2 texel;
+// Where the liquid's surface lies in the blurred mask, and how solid it is.
+uniform float level;
+uniform float solid;
+#define LEVEL level
 varying vec2 uv;
 
 float at(vec2 p) {
@@ -72,68 +76,83 @@ vec3 film(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
+// The pearl's colours round a circle: pink, lilac, sky.
+vec3 shellHue(float t) {
+  vec3 pink = vec3(1.0, 0.84, 0.94);
+  vec3 lilac = vec3(0.86, 0.82, 1.0);
+  vec3 sky = vec3(0.82, 0.93, 1.0);
+  float x = fract(t) * 3.0;
+  return x < 1.0 ? mix(pink, lilac, smoothstep(0.0, 1.0, x))
+       : x < 2.0 ? mix(lilac, sky, smoothstep(1.0, 2.0, x))
+       : mix(sky, pink, smoothstep(2.0, 3.0, x));
+}
+
+// The liquid's height over the screen: nothing below the surface line, then
+// rising steeply and flattening on top, as a drop held by its own tension.
+float height(float d) {
+  float h = clamp((d - LEVEL) / 0.35, 0.0, 1.0);
+  return sqrt(h * (2.0 - h));
+}
+
 void main() {
-  // The mask is read through a flowing current, so its edges run and curl.
+  // The mask is read through a flowing current, so the drops wander and swell.
   vec2 current = vec2(fbm(uv * 4.0 + vec2(0.0, time * 0.18)),
                       fbm(uv * 4.0 + vec2(5.2, -time * 0.15))) - 0.5;
-  vec2 p = uv + current * 0.038;
+  vec2 p = uv + current * 0.03;
   float d = soft(p);
-  if (d < 0.004) {
+  if (d < 0.008) {
     gl_FragColor = vec4(0.0);
     return;
   }
-  float e = texel.x * 5.0;
-  vec2 slope = vec2(soft(p + vec2(e, 0.0)) - soft(p - vec2(e, 0.0)),
-                    soft(p + vec2(0.0, e)) - soft(p - vec2(0.0, e)));
-  float fold = smoothstep(0.02, 0.35, length(slope) * 3.0);
-  // Marbled: the film thickens and thins in streaks carried by the current.
+  float e = texel.x * 2.5;
+  float right = soft(p + vec2(e, 0.0));
+  float left = soft(p - vec2(e, 0.0));
+  float below = soft(p + vec2(0.0, e));
+  float above = soft(p - vec2(0.0, e));
   float marble = fbm(p * 9.0 + current * 3.0 + vec2(time * 0.08, 0.0));
-  float thickness = 0.55 + d * 0.35 + uv.x * 0.3 - uv.y * 0.2 + time * 0.02 + (marble - 0.5) * 0.35;
 
-  // Milk with a hint of lavender, tinted pastel by the film, and more so on the folds.
-  vec3 pearl = vec3(0.96, 0.95, 1.0);
-  vec3 tint = mix(film(thickness), vec3(1.0), 0.72);
-  vec3 color = mix(pearl, tint, 0.45 + 0.4 * fold);
-  // The rainbow itself, thin and clearer, only where the fold is steepest.
-  vec3 rim = mix(film(thickness + 0.25), vec3(1.0), 0.5);
-  color = mix(color, rim, 0.3 * smoothstep(0.6, 1.0, fold));
-  // A soft white sheen where the shape turns over.
-  color += 0.18 * exp(-pow((d - 0.5) * 6.0, 2.0));
-  // Fine glossy veins where the streaks crowd together.
-  color += 0.14 * smoothstep(0.62, 0.72, marble) * smoothstep(0.15, 0.5, d);
+  // The body: one surface over the whole field, so drops pull together into
+  // one where they meet, draw out into a neck and tear apart when it thins.
+  float body = smoothstep(LEVEL - 0.025, LEVEL + 0.025, d);
+  // Slow rings and a fine grain running over the surface.
+  float rings = 0.03 * sin(d * 90.0 - time * 2.2 + marble * 3.0);
+  vec2 grain = vec2(fbm(p * 30.0 + current * 4.0 + vec2(time * 0.1, 0.0)),
+                    fbm(p * 30.0 + vec2(3.1, 7.7) - current * 4.0)) - 0.5;
+  vec2 rise = vec2(height(right) - height(left), height(below) - height(above));
+  vec3 normal = normalize(vec3(-rise * 3.0 + grain * 0.08 + rise * rings * 8.0, 1.0));
+  normal.y = -normal.y;
 
-  // Mercury (user, 2026-11-18): a dense mirror of a liquid, flat on top and
-  // rolling over steeply at its edge, with rings running across it and a
-  // fine grain, reflecting a bright sky over a dark horizon.
-  vec2 grain = vec2(fbm(p * 26.0 + current * 4.0 + vec2(time * 0.12, 0.0)),
-                    fbm(p * 26.0 + vec2(3.1, 7.7) - current * 4.0)) - 0.5;
-  vec2 down = length(slope) > 0.0001 ? normalize(slope) : vec2(0.0);
-  float rings = sin(d * 38.0 - time * 2.4 + marble * 4.0) * smoothstep(0.25, 0.6, d);
-  vec3 normal = normalize(vec3(-slope * 16.0 - down * rings * 0.22 + grain * 0.8, 1.0));
-  float body = smoothstep(0.08, 0.35, d);
-  // What the mirror shows: tilted up, the light sky; turned away at the rim,
-  // the dark ground; and between them the horizon as a hard dark line.
-  vec2 seen = normal.xy * 2.0 * normal.z;
-  float sky = smoothstep(-0.55, 0.35, seen.y * 0.8 - seen.x * 0.35);
-  float horizon = smoothstep(0.1, 0.0, abs(seen.y * 0.8 - seen.x * 0.35 + 0.18));
-  float mirror = mix(0.42, 1.12, sky) - 0.3 * horizon;
-  color *= mix(1.0, mirror, 0.75 * body);
-  color += 0.08 * (grain.x + grain.y) * body;
-  // Hard-edged lights, each with a small star, as light lies on liquid metal.
-  float hit = dot(normal, normalize(vec3(-0.35, 0.55, 1.0)));
-  float glint = smoothstep(0.955, 0.985, hit) +
-                0.7 * smoothstep(0.965, 0.99, dot(normal, normalize(vec3(0.5, -0.3, 1.0))));
-  vec2 star = (normal.xy - normalize(vec3(-0.35, 0.55, 1.0)).xy) * 40.0;
-  glint += 0.6 * smoothstep(0.93, 1.0, hit) *
-           (exp(-abs(star.x) * 6.0) + exp(-abs(star.y) * 6.0));
-  glint *= body;
-  color += vec3(0.95) * glint;
+  // A mirror: what it shows is all its colour, and like mercury it takes in
+  // the whole room, so the least turn of the surface swings what it shows.
+  // Above, a milky pearl sky; lower, a soft lavender ground, never dark; and
+  // the pearl's own pink, lilac and sky sliding round with the turn.
+  vec2 look = normal.xy * 2.6;
+  float tilt = 1.0 - normal.z;
+  float lit = smoothstep(-1.3, 0.9, look.y - look.x * 0.3);
+  float turn = atan(look.y + 0.001, look.x) / 6.28318;
+  vec3 hue = shellHue(turn + marble * 0.35 + uv.x * 0.3 - uv.y * 0.2 + time * 0.02);
+  vec3 pearl = vec3(0.97, 0.96, 1.0);
+  vec3 ground = vec3(0.74, 0.72, 0.86);
+  vec3 color = mix(ground, pearl, lit) * mix(vec3(1.0), hue, 0.55);
+  // Along the rim, where it rolls under, the colour clears and brightens.
+  float fresnel = smoothstep(0.3, 0.85, tilt);
+  color = mix(color, min(hue * 1.06, 1.0), 0.6 * fresnel);
+  // The bright window mercury always carries, bent round the top of the drop.
+  color = mix(color, vec3(1.0), 0.75 * smoothstep(0.78, 0.9, lit) * (1.0 - fresnel));
 
-  // Dense in the body, as mercury is, and only thinning out at its edge.
-  float alpha = smoothstep(0.0, 0.6, d) * (0.6 + 0.35 * marble);
-  alpha = mix(alpha, 0.96, smoothstep(0.18, 0.42, d));
-  alpha = max(alpha, min(1.0, glint) * 0.9);
-  gl_FragColor = vec4(min(color, 1.0) * alpha, alpha);
+  // The lights on it: a broad soft one that rounds it, and small hard ones.
+  vec3 key = normalize(vec3(-0.35, 0.55, 1.0));
+  float broad = pow(max(dot(normal, key), 0.0), 8.0);
+  float glint = smoothstep(0.965, 0.99, dot(normal, key)) +
+                0.7 * smoothstep(0.985, 0.998, dot(normal, normalize(vec3(0.55, -0.35, 1.0))));
+  color += vec3(0.1) * broad + vec3(0.95) * glint * body;
+
+  // Around the body, a faint tinted spill where the liquid has run thin.
+  float spill = smoothstep(0.008, LEVEL, d) * 0.16;
+  vec3 haze = mix(pearl, hue, 0.6);
+  vec3 shade = mix(haze, min(color, 1.0), body);
+  float alpha = max(body * solid, spill);
+  gl_FragColor = vec4(shade * alpha, alpha);
 }
 `;
 
@@ -144,7 +163,7 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function createSheen(canvas) {
+export function createSheen(canvas, { level = 0.13, solid = 0.97 } = {}) {
   const gl = canvas?.getContext('webgl', { premultipliedAlpha: true, alpha: true });
   if (!gl) {
     return null;
@@ -169,6 +188,8 @@ export function createSheen(canvas) {
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const time = gl.getUniformLocation(program, 'time');
+  gl.uniform1f(gl.getUniformLocation(program, 'level'), level);
+  gl.uniform1f(gl.getUniformLocation(program, 'solid'), solid);
   gl.uniform2f(gl.getUniformLocation(program, 'texel'), 1 / MASK, 1 / MASK);
 
   const texture = gl.createTexture();

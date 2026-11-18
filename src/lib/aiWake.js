@@ -33,7 +33,8 @@ export function attachPearlWake() {
     zIndex: '60',
   });
   document.body.append(canvas);
-  const sheen = createSheen(canvas);
+  // A thinner thread than the comets, tearing into drops where it thins.
+  const sheen = createSheen(canvas, { level: 0.42, solid: 0.85 });
   if (!sheen) {
     canvas.remove();
     return () => {};
@@ -74,7 +75,7 @@ export function attachPearlWake() {
         const along = (index - 1 + share) / span;
         const swell = 0.85 + 0.15 * Math.sin(along * 4 - clock * 1.5);
         mask.globalAlpha = fresh ** 1.3 * 0.8;
-        mask.lineWidth = base * 0.045 * (0.25 + 0.75 * fresh) * swell * (0.7 + 0.5 * speed);
+        mask.lineWidth = base * 0.03 * (0.25 + 0.75 * fresh) * swell * (0.7 + 0.5 * speed);
         mask.beginPath();
         mask.moveTo(last.x, last.y);
         mask.lineTo(at.x, at.y);
