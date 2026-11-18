@@ -1,10 +1,12 @@
 /*
  * The mouse's mercury wake, across every page of the AI subdomain (user,
  * 2026-11-14, as mercury 2026-11-18): the same liquid as the comets in the
- * home's swirl (lib/aiSheen). A round drop follows the pointer on a spring,
- * lagging and running on a little past where it stops; behind it a thread
- * drawn along a smooth curve, thinning as it ages; and on a quick move,
- * drops thrown off that roll on, slow, shrink and run back into the thread.
+ * home's swirl (lib/aiSheen), and heavy as mercury is (user, 2026-11-18):
+ * dense, slow to run, splitting as it moves and gathering into balls. A
+ * round drop follows the pointer on a heavy spring, lagging and running on a
+ * little past where it stops; behind it a short thread along a smooth curve
+ * that, a little way back, pinches into a row of beads left lying where they
+ * fell; and on a quick move, balls thrown off that roll on, slow and are gone.
  * A drop that runs into one of the few beads of the home's swirl the swirl
  * offers (setWakeHosts, user 2026-11-18) catches on its edge and is dragged
  * along behind it, drawn out into a neck, until it tears away.
@@ -17,14 +19,18 @@
 import { createSheen } from './aiSheen.js';
 
 // How long the thread lasts behind the drop, in ms.
-const WAKE_MS = 650;
+const WAKE_MS = 520;
 // The spring the drop follows the pointer on: its pull, and how much of its
-// speed it keeps each frame — a little under critical, so it just overshoots.
-const PULL = 0.16;
-const KEEP = 0.68;
-// How long a thrown drop lives, in ms, and how much speed it keeps a frame.
-const DROP_MS = 700;
-const DROP_KEEP = 0.9;
+// speed it keeps each frame — heavy, a little under critical, so it lags and
+// just overshoots.
+const PULL = 0.11;
+const KEEP = 0.72;
+// How long a thrown ball lives, in ms, and how much speed it keeps a frame:
+// it rolls rather than slides.
+const DROP_MS = 1100;
+const DROP_KEEP = 0.93;
+// How far apart the beads the thread pinches into lie, in drop widths.
+const BEAD_GAP = 2.8;
 // Steps along the curve, in CSS pixels.
 const STEP = 3;
 // How long a drop hangs on a bead before it tears away, in ms, and how many
@@ -76,7 +82,7 @@ export function attachPearlWake() {
   document.body.append(canvas);
   // A thinner thread than the comets, tearing into drops where it thins, and
   // drawn at full size on a finer mask, so its edge stays smooth.
-  const sheen = createSheen(canvas, { level: 0.42, solid: 0.88, side: 1024, scale: 1 });
+  const sheen = createSheen(canvas, { level: 0.42, solid: 0.97, side: 1024, scale: 1 });
   if (!sheen) {
     canvas.remove();
     return () => {};
@@ -96,6 +102,8 @@ export function attachPearlWake() {
   let thrown = 0;
   // How lively the liquid is: up at once with speed, ebbing away at rest.
   let energy = 0;
+  // How far the drop has run in all, so the beads stay where they were left.
+  let run = 0;
   let frame = 0;
 
   // Catches a drop at (x, y) on a bead it has run into, if one is free there.
@@ -160,12 +168,14 @@ export function attachPearlWake() {
     head.y += head.vy;
     const speed = Math.hypot(head.vx, head.vy);
     energy = Math.max(energy * 0.93, Math.min(1, speed / 6));
-    path.push({ x: head.x, y: head.y, at: now, speed, energy });
+    run += speed;
+    path.push({ x: head.x, y: head.y, at: now, speed, energy, run });
     while (path.length && now - path[0].at > WAKE_MS) {
       path.shift();
     }
-    // A quick move throws a drop off to one side, now and then.
-    if (speed > 18 && now - thrown > 70) {
+    // A quick move throws a ball off to one side, now and then: too heavy
+    // to keep up, it parts from the rest.
+    if (speed > 14 && now - thrown > 60) {
       thrown = now;
       const side = Math.random() < 0.5 ? -1 : 1;
       const spread = 0.25 + Math.random() * 0.35;
@@ -174,7 +184,7 @@ export function attachPearlWake() {
         y: head.y,
         vx: head.vx * 0.55 - head.vy * spread * side * 0.5,
         vy: head.vy * 0.55 + head.vx * spread * side * 0.5,
-        size: 0.45 + Math.random() * 0.4,
+        size: 0.5 + Math.random() * 0.45,
         at: now,
       });
     }
@@ -207,7 +217,9 @@ export function attachPearlWake() {
     mask.fillStyle = '#ffffff';
 
     // The thread: discs along a smooth curve through the path, each as wide
-    // as the liquid is fresh there and as fast as the drop was going.
+    // as the liquid is fresh there and as fast as the drop was going. Just
+    // behind the drop it is whole; further back it pinches at even steps
+    // into round beads, which lie where they fell and shrink as they go.
     for (let index = 1; index < path.length; index += 1) {
       const a = path[Math.max(0, index - 2)];
       const b = path[index - 1];
@@ -221,8 +233,13 @@ export function attachPearlWake() {
         const fresh = Math.max(0, 1 - age / WAKE_MS);
         const pace = Math.min(1, (b.speed + (c.speed - b.speed) * share) / 30);
         const lively = b.energy + (c.energy - b.energy) * share;
-        const radius = base * 0.5 * (0.2 + 0.8 * fresh ** 0.8) * (0.75 + 0.4 * pace) * lively;
-        mask.globalAlpha = Math.min(1, fresh ** 1.2 * 0.95);
+        const full = base * 0.5 * (0.45 + 0.55 * fresh) * (0.8 + 0.3 * pace) * lively;
+        const gap = full * BEAD_GAP + 1;
+        const through = (((b.run + (c.run - b.run) * share) / gap) % 1) * 2 - 1;
+        const bead = Math.sqrt(Math.max(0, 1 - 1.5 * Math.abs(through)));
+        const split = Math.min(1, Math.max(0, (0.92 - fresh) / 0.25));
+        const radius = full * (bead + (1 - bead) * (1 - split) * 0.75) * Math.min(1, fresh * 6);
+        mask.globalAlpha = 1;
         mask.beginPath();
         mask.arc(at.x, at.y, radius, 0, Math.PI * 2);
         mask.fill();
@@ -231,7 +248,7 @@ export function attachPearlWake() {
 
     // The drop at the pointer, round and full, a little drawn out as it runs.
     if (energy > 0.02) {
-      const stretch = Math.min(0.5, speed / 60);
+      const stretch = Math.min(0.25, speed / 90);
       const angle = Math.atan2(head.vy, head.vx);
       mask.globalAlpha = 1;
       mask.beginPath();
@@ -239,12 +256,12 @@ export function attachPearlWake() {
       mask.fill();
     }
 
-    // The thrown drops, shrinking as they slow.
+    // The thrown balls, whole as they roll and slow, gone only at the last.
     for (const drop of drops) {
       const life = 1 - (now - drop.at) / DROP_MS;
-      mask.globalAlpha = Math.min(1, life * 1.4);
+      mask.globalAlpha = 1;
       mask.beginPath();
-      mask.arc(drop.x, drop.y, base * 0.5 * drop.size * (0.35 + 0.65 * life), 0, Math.PI * 2);
+      mask.arc(drop.x, drop.y, base * 0.5 * drop.size * Math.min(1, life * 4), 0, Math.PI * 2);
       mask.fill();
     }
 
