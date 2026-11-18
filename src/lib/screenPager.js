@@ -11,8 +11,17 @@
 
 // How long a move takes before the next turn can start one, in ms.
 const MOVE_MS = 650;
-// While the trackpad keeps coasting, each of its turns holds the lock this long.
-const COAST_MS = 120;
+// After a move, the trackpad's coasting is swallowed until it falls quiet
+// for this long, or a fresh push comes — turns in a steady stream growing
+// again rather than dying away (turns held up by a busy page arrive late and
+// bunched, so they never count as one). A fixed lock let the tail of a long
+// swipe slip out and scroll on inside the next block (user, 2026-11-18).
+const QUIET_MS = 450;
+const STREAM_MS = 60;
+// A block that runs past the screen by no more than this share of it still
+// counts as one screen: the wheel goes on to the next rather than scrolling
+// it the last few pixels.
+const OVERHANG = 0.15;
 // A block up to this many screens tall still counts as one screen going up:
 // it comes in from its top, rather than its last screen and then its top.
 const ALMOST_ONE = 1.35;
@@ -24,9 +33,18 @@ export function attachScreenPager(getBlocks) {
     return () => {};
   }
 
-  let lockedUntil = 0;
+  let coasting = false;
+  let movedAt = 0;
+  let lastAt = 0;
+  let lastSize = 0;
   let gathered = 0;
   let quietTimer = 0;
+
+  function move(top, now) {
+    coasting = true;
+    movedAt = now;
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
 
   function spans() {
     return getBlocks()
@@ -43,12 +61,20 @@ export function attachScreenPager(getBlocks) {
       return;
     }
     const now = performance.now();
+    const size = Math.abs(event.deltaY);
+    const gap = now - lastAt;
+    const quiet = gap > QUIET_MS;
+    const fresh = gap < STREAM_MS && size > lastSize * 1.3 + 4;
+    lastAt = now;
+    lastSize = size;
     // While a move runs, and while the trackpad's coasting keeps coming
     // after it, turns are swallowed rather than starting another move.
-    if (now < lockedUntil) {
-      event.preventDefault();
-      lockedUntil = Math.max(lockedUntil, now + COAST_MS);
-      return;
+    if (coasting) {
+      if (now - movedAt < MOVE_MS || !(quiet || fresh)) {
+        event.preventDefault();
+        return;
+      }
+      coasting = false;
     }
 
     const list = spans();
@@ -70,13 +96,13 @@ export function attachScreenPager(getBlocks) {
     // and a turn that would run past the edge stops on it, so the page never
     // drifts out of step with its screens.
     const edge = down ? here.bottom - view : here.top;
-    const inside = down ? y + view < here.bottom - 2 : y > here.top + 2;
-    if (inside) {
+    const left = down ? here.bottom - (y + view) : y - here.top;
+    const fits = here.bottom - here.top <= view * (1 + OVERHANG);
+    if (!fits && left > 2) {
       const past = down ? y + event.deltaY > edge : y + event.deltaY < edge;
       if (past) {
         event.preventDefault();
-        lockedUntil = now + MOVE_MS;
-        window.scrollTo({ top: edge, behavior: 'smooth' });
+        move(edge, now);
       }
       return;
     }
@@ -92,6 +118,12 @@ export function attachScreenPager(getBlocks) {
     }
     gathered = 0;
 
+    // Going up from a little way into a block that barely overruns the
+    // screen, its top comes first.
+    if (!down && left > 2) {
+      move(here.top, now);
+      return;
+    }
     const next = list[at + (down ? 1 : -1)];
     if (!next) {
       return;
@@ -99,9 +131,7 @@ export function attachScreenPager(getBlocks) {
     // Back into a tall block, it comes to rest on that block's last screen,
     // unless it is barely taller than the screen.
     const tall = next.bottom - next.top > view * ALMOST_ONE;
-    const target = down || !tall ? next.top : next.bottom - view;
-    lockedUntil = now + MOVE_MS;
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    move(down || !tall ? next.top : next.bottom - view, now);
   }
 
   window.addEventListener('wheel', onWheel, { passive: false });
