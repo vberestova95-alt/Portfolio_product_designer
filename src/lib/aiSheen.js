@@ -5,7 +5,7 @@
  * soap film. The vortex draws where the comets are as a plain white mask;
  * this lays the colour over it in WebGL, blurring the mask smooth first.
  *
- * createSheen(canvas, { level, solid }) → { mask, begin(width, height), render(time), resize() },
+ * createSheen(canvas, { level, solid, side, scale }) → { mask, begin(width, height), render(time), resize() },
  * or null without WebGL (the comets are then left out). `mask` is a 2D context to draw into,
  * in CSS pixels once `begin` has set it up for the frame.
  */
@@ -163,7 +163,7 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function createSheen(canvas, { level = 0.13, solid = 0.97 } = {}) {
+export function createSheen(canvas, { level = 0.13, solid = 0.97, side = MASK, scale = SCALE } = {}) {
   const gl = canvas?.getContext('webgl', { premultipliedAlpha: true, alpha: true });
   if (!gl) {
     return null;
@@ -190,7 +190,7 @@ export function createSheen(canvas, { level = 0.13, solid = 0.97 } = {}) {
   const time = gl.getUniformLocation(program, 'time');
   gl.uniform1f(gl.getUniformLocation(program, 'level'), level);
   gl.uniform1f(gl.getUniformLocation(program, 'solid'), solid);
-  gl.uniform2f(gl.getUniformLocation(program, 'texel'), 1 / MASK, 1 / MASK);
+  gl.uniform2f(gl.getUniformLocation(program, 'texel'), 1 / side, 1 / side);
 
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -200,8 +200,8 @@ export function createSheen(canvas, { level = 0.13, solid = 0.97 } = {}) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = MASK;
-  maskCanvas.height = MASK;
+  maskCanvas.width = side;
+  maskCanvas.height = side;
   const mask = maskCanvas.getContext('2d');
 
   return {
@@ -209,15 +209,15 @@ export function createSheen(canvas, { level = 0.13, solid = 0.97 } = {}) {
 
     resize() {
       const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(rect.width * SCALE));
-      canvas.height = Math.max(1, Math.round(rect.height * SCALE));
+      canvas.width = Math.max(1, Math.round(rect.width * scale));
+      canvas.height = Math.max(1, Math.round(rect.height * scale));
     },
 
     // Clears the mask and maps it onto a screen `width` × `height` CSS pixels.
     begin(width, height) {
       mask.setTransform(1, 0, 0, 1, 0, 0);
-      mask.clearRect(0, 0, MASK, MASK);
-      mask.setTransform(MASK / Math.max(1, width), 0, 0, MASK / Math.max(1, height), 0, 0);
+      mask.clearRect(0, 0, side, side);
+      mask.setTransform(side / Math.max(1, width), 0, 0, side / Math.max(1, height), 0, 0);
       mask.lineCap = 'round';
       mask.lineJoin = 'round';
     },
