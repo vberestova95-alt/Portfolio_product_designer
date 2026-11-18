@@ -14,15 +14,15 @@
  *
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
  * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
- * height of every rush; `silk` gives a few items short pearl comets on
- * `glow` (lib/aiSheen) and frosts the beads. `frames` are { src, crop, project }, `crop` being
+ * height of every rush; `silk` (the subdomain) leaves out the comets and
+ * lets a few beads catch the mouse's mercury drops (lib/aiWake). `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
  */
 
 import { createBeadRenderer } from './aiBeads.js';
-import { createSheen } from './aiSheen.js';
+import { setWakeHosts } from './aiWake.js';
 
 const ITEM_COUNT = 44;
 const ARMS = 4;
@@ -194,7 +194,6 @@ export function attachAiVortex(
     onSelect = () => {},
     onSurge = null,
     silk = false,
-    glow = null,
   } = {},
 ) {
   if (!canvas) {
@@ -202,11 +201,9 @@ export function attachAiVortex(
   }
 
   const context = canvas.getContext('2d');
-  // The comets go onto an offscreen canvas laid under the beads; on the
-  // subdomain, as pearl on a canvas of the page's own.
+  // The comets go onto an offscreen canvas laid under the beads.
   const trail = document.createElement('canvas');
   const trailContext = trail.getContext('2d');
-  const sheen = silk ? createSheen(glow) : null;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The beads as little 3D cubes; without WebGL they stay flat, drawn in 2D.
   // Glossy and rippling on the subdomain too, as on /ai-projects (user, 2026-11-18).
@@ -244,15 +241,6 @@ export function attachAiVortex(
     speed: 0.85 + ((index * 13) % 7) / 20,
     // Where each photo is in its slow breath, so they do not pulse together.
     spin: ((index * 17) % 10) * 0.63,
-    // Each pearl trail its own: how long, how wide, how often it narrows
-    // and how far — some run almost whole, some pinch to a thread.
-    trail: {
-      length: 0.08 + ((index * 7) % 5) * 0.015,
-      width: 0.5 + ((index * 3) % 5) * 0.08,
-      every: 6 + ((index * 5) % 7),
-      ripple: 14 + ((index * 11) % 9),
-      hold: [0.55, 0.3, 0.8, 0.42, 0.65][Math.floor(index / 4) % 5],
-    },
   }));
 
   function resize() {
@@ -264,7 +252,6 @@ export function attachAiVortex(
     canvas.height = Math.round(height * ratio);
     trail.width = Math.max(1, Math.round(width / TRAIL_SCALE));
     trail.height = Math.max(1, Math.round(height / TRAIL_SCALE));
-    sheen?.resize();
     beadRenderer?.resize(canvas.width, canvas.height);
   }
 
@@ -332,7 +319,9 @@ export function attachAiVortex(
     trailContext.clearRect(0, 0, trail.width, trail.height);
     trailContext.setTransform(1 / TRAIL_SCALE, 0, 0, 1 / TRAIL_SCALE, 0, 0);
     trailContext.lineCap = 'round';
-    sheen?.begin(width, height);
+    // On the subdomain, where the beads the mouse's drops can catch on are.
+    const origin = silk ? canvas.getBoundingClientRect() : null;
+    const hosts = [];
     drawn = [];
     const beads = [];
 
@@ -348,38 +337,7 @@ export function attachAiVortex(
       const size = base * (0.024 + phase * 0.088) * (lit && focus !== null ? 1.06 : 1);
       const fadeIn = Math.min(1, phase / 0.08);
 
-      // On the subdomain one item in three — three, not four, so they fall on
-      // every arm rather than all on one — while it is still well on screen,
-      // leaves a short liquid trail: its shape goes into the pearl's mask,
-      // whole by the bead and drawn out into necks further back, and
-      // lib/aiSheen colours and stirs it.
-      if (sheen && item.tile % 3 === 0 && phase > 0.26 && phase < 0.66) {
-        const strength =
-          Math.max(0, Math.min(1, (phase - 0.26) / 0.14, (0.66 - phase) / 0.1)) * (lit ? 1 : dim);
-        const steps = 24;
-        const { length, width: wide, every, ripple, hold } = item.trail;
-        let from = place(item, phase - length, inner, outer, cx, cy);
-        sheen.mask.strokeStyle = '#ffffff';
-        for (let step = 1; step <= steps; step += 1) {
-          const along = step / steps;
-          const to = place(item, phase - length * (1 - along), inner, outer, cx, cy);
-          // Whole just behind the bead; further back it is drawn out, pinching
-          // into necks and swelling again as it runs after the bead.
-          const clot =
-            0.5 +
-            0.3 * Math.sin(along * every - clock * 2.6 + item.spin * 5) +
-            0.2 * Math.sin(along * ripple + clock * 1.9 + item.spin * 2);
-          const neck = Math.min(1, Math.max(0, (clot - 0.25) / 0.45));
-          const torn = along > 0.85 ? 1 : hold + (1 - hold) * neck;
-          sheen.mask.globalAlpha = strength * along ** 1.1 * torn;
-          sheen.mask.lineWidth = size * wide * (0.12 + 0.88 * along) * (0.7 + 0.5 * clot);
-          sheen.mask.beginPath();
-          sheen.mask.moveTo(from.x, from.y);
-          sheen.mask.lineTo(to.x, to.y);
-          sheen.mask.stroke();
-          from = to;
-        }
-      } else if (!silk && phase > 0.68) {
+      if (!silk && phase > 0.68) {
         const tail = place(item, Math.max(0, phase - 0.16), inner, outer, cx, cy);
         const heat = Math.min(1, (phase - 0.68) / 0.22);
         const gradient = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);
@@ -427,6 +385,28 @@ export function attachAiVortex(
         });
         if (alpha > 0.35) {
           drawn.push({ x: point.x, y: point.y, radius, project: tile.project });
+        }
+        // One bead in five — on every arm, five or six on screen at a time —
+        // can catch a drop while it is well in view.
+        const inView = point.x > 0 && point.x < width && point.y > 0 && point.y < height;
+        if (
+          origin &&
+          item.tile % 5 === 3 &&
+          alpha > 0.5 * (lit ? 1 : dim) &&
+          phase > 0.12 &&
+          phase < 0.7 &&
+          inView
+        ) {
+          const ahead = place(item, phase + 0.01, inner, outer, cx, cy);
+          const run = Math.hypot(ahead.x - point.x, ahead.y - point.y) || 1;
+          hosts.push({
+            id: item.tile,
+            x: origin.left + point.x,
+            y: origin.top + point.y,
+            radius,
+            dx: (ahead.x - point.x) / run,
+            dy: (ahead.y - point.y) / run,
+          });
         }
         continue;
       }
@@ -507,7 +487,9 @@ export function attachAiVortex(
     context.imageSmoothingQuality = 'high';
     context.drawImage(trail, 0, 0, width, height);
     context.restore();
-    sheen?.render(clock);
+    if (origin) {
+      setWakeHosts(hosts);
+    }
   }
 
   function covers(frameAt, x, y, scale) {
@@ -699,5 +681,8 @@ export function attachAiVortex(
     canvas.removeEventListener('pointerleave', onCanvasLeave);
     canvas.removeEventListener('click', onCanvasClick);
     document.removeEventListener('visibilitychange', onVisibility);
+    if (silk) {
+      setWakeHosts([]);
+    }
   };
 }

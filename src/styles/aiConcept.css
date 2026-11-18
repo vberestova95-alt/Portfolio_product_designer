@@ -243,15 +243,6 @@ button.ai-pill {
   height: 100%;
 }
 
-/* The comets as pearl on the subdomain (lib/aiSheen.js), under the beads. */
-.ai-hero__glow {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
 .ai-hero__center {
   position: absolute;
   inset: 0;

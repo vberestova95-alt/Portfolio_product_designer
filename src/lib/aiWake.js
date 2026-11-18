@@ -5,6 +5,9 @@
  * lagging and running on a little past where it stops; behind it a thread
  * drawn along a smooth curve, thinning as it ages; and on a quick move,
  * drops thrown off that roll on, slow, shrink and run back into the thread.
+ * A drop that runs into one of the few beads of the home's swirl the swirl
+ * offers (setWakeHosts, user 2026-11-18) catches on its edge and is dragged
+ * along behind it, drawn out into a neck, until it tears away.
  * It lies over the page on a canvas of its own that takes no clicks, and
  * sleeps once everything has settled.
  *
@@ -24,6 +27,23 @@ const DROP_MS = 700;
 const DROP_KEEP = 0.9;
 // Steps along the curve, in CSS pixels.
 const STEP = 3;
+// How long a drop hangs on a bead before it tears away, in ms, and how many
+// may hang at once.
+const STICK_MS = 3200;
+const STICK_MAX = 6;
+// How soon a bead may catch again once its drop has gone, in ms.
+const STICK_REST = 1500;
+
+// The beads the drops may catch on, { id, x, y, radius, dx, dy } in the
+// window's pixels, (dx, dy) the way each is moving, and when they were last
+// placed: a swirl that has stopped drawing leaves them stale.
+let hosts = [];
+let hostsAt = 0;
+
+export function setWakeHosts(list) {
+  hosts = list;
+  hostsAt = performance.now();
+}
 
 // A point `t` of the way along a Catmull-Rom curve through b and c.
 function along(a, b, c, d, t) {
@@ -68,11 +88,70 @@ export function attachPearlWake() {
   // The drop's recent path, { x, y, at, speed }, and the drops thrown off.
   const path = [];
   const drops = [];
+  // Drops caught on beads, { id, angle, x, y, vx, vy, size, at }, and when
+  // each bead last let one go.
+  const stuck = [];
+  const caught = new Map();
   let started = false;
   let thrown = 0;
   // How lively the liquid is: up at once with speed, ebbing away at rest.
   let energy = 0;
   let frame = 0;
+
+  // Catches a drop at (x, y) on a bead it has run into, if one is free there.
+  function catchOn(x, y, size, now) {
+    if (now - hostsAt > 250 || stuck.length >= STICK_MAX) {
+      return false;
+    }
+    for (const host of hosts) {
+      if (
+        Math.hypot(x - host.x, y - host.y) > host.radius * 1.15 ||
+        stuck.some((drop) => drop.id === host.id) ||
+        now - (caught.get(host.id) ?? -Infinity) < STICK_REST
+      ) {
+        continue;
+      }
+      stuck.push({ id: host.id, angle: Math.atan2(y - host.y, x - host.x), x, y, vx: 0, vy: 0, size, at: now });
+      return true;
+    }
+    return false;
+  }
+
+  // Each caught drop hangs off its bead's edge and trails behind it, swaying
+  // on its neck; it tears away once its time is up or the bead has gone —
+  // missing for longer than a moment, as a bead passing behind the text is.
+  function hang(now) {
+    const fresh = now - hostsAt <= 250;
+    for (let index = stuck.length - 1; index >= 0; index -= 1) {
+      const drop = stuck[index];
+      const found = fresh ? hosts.find((item) => item.id === drop.id) : null;
+      if (found) {
+        drop.host = found;
+        drop.seen = now;
+      }
+      const host = drop.host;
+      if (!host || now - (drop.seen ?? drop.at) > 400 || now - drop.at > STICK_MS) {
+        drops.push({ x: drop.x, y: drop.y, vx: drop.vx * 0.5, vy: drop.vy * 0.5, size: drop.size, at: now });
+        caught.set(drop.id, now);
+        stuck.splice(index, 1);
+        continue;
+      }
+      drop.anchor = {
+        x: host.x + Math.cos(drop.angle) * host.radius * 0.7,
+        y: host.y + Math.sin(drop.angle) * host.radius * 0.7,
+      };
+      const reach = host.radius * (0.85 + 0.3 * Math.sin((now - drop.at) / 420 + drop.id));
+      const sway = Math.sin((now - drop.at) / 610 + drop.id * 2) * host.radius * 0.25;
+      const target = {
+        x: drop.anchor.x - host.dx * reach - host.dy * sway,
+        y: drop.anchor.y - host.dy * reach + host.dx * sway,
+      };
+      drop.vx = (drop.vx + (target.x - drop.x) * 0.06) * 0.82;
+      drop.vy = (drop.vy + (target.y - drop.y) * 0.06) * 0.82;
+      drop.x += drop.vx;
+      drop.y += drop.vy;
+    }
+  }
 
   function step(now) {
     head.vx = (head.vx + (pointer.x - head.x) * PULL) * KEEP;
@@ -105,10 +184,15 @@ export function attachPearlWake() {
       drop.y += drop.vy;
       drop.vx *= DROP_KEEP;
       drop.vy *= DROP_KEEP;
-      if (now - drop.at > DROP_MS) {
+      if (now - drop.at > DROP_MS || catchOn(drop.x, drop.y, drop.size, now)) {
         drops.splice(index, 1);
       }
     }
+    // The drop at the pointer leaves a little of itself on a bead it runs over.
+    if (energy > 0.4) {
+      catchOn(head.x, head.y, 0.7, now);
+    }
+    hang(now);
     return speed;
   }
 
@@ -164,9 +248,42 @@ export function attachPearlWake() {
       mask.fill();
     }
 
+    // The caught drops: a film on the bead's edge drawn out into a neck, and
+    // the drop swelling again at its end. They swell in as they catch and
+    // thin out just before they tear.
+    for (const drop of stuck) {
+      if (!drop.anchor) {
+        continue;
+      }
+      const held = now - drop.at;
+      const full = Math.min(1, held / 250) * Math.min(1, (STICK_MS - held) / 400 + 0.35);
+      const size = base * 0.5 * drop.size * full;
+      const run = Math.hypot(drop.x - drop.anchor.x, drop.y - drop.anchor.y);
+      const pieces = Math.max(1, Math.ceil(run / STEP));
+      mask.globalAlpha = 1;
+      for (let piece = 0; piece <= pieces; piece += 1) {
+        const share = piece / pieces;
+        const neck = 1 - 0.55 * Math.sin(Math.PI * Math.min(1, share * 1.15));
+        mask.beginPath();
+        mask.arc(
+          drop.anchor.x + (drop.x - drop.anchor.x) * share,
+          drop.anchor.y + (drop.y - drop.anchor.y) * share,
+          size * (0.7 + 0.5 * share) * neck,
+          0,
+          Math.PI * 2,
+        );
+        mask.fill();
+      }
+    }
+
     sheen.render(now / 1000);
     // Rest once the liquid has drained away and the drops have gone.
-    if (energy < 0.02 && !drops.length && path.every((point) => point.energy < 0.02)) {
+    if (
+      energy < 0.02 &&
+      !drops.length &&
+      !stuck.length &&
+      path.every((point) => point.energy < 0.02)
+    ) {
       path.length = 0;
       energy = 0;
       sheen.begin(width, height);

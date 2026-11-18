@@ -57,7 +57,6 @@ export function AiLandingConcept({
   more = null,
 }) {
   const canvasRef = useRef(null);
-  const glowRef = useRef(null);
   const shapeRef = useRef(null);
   const copyRef = useRef(null);
   const footRef = useRef(null);
@@ -124,7 +123,6 @@ export function AiLandingConcept({
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
       silk: standalone,
-      glow: glowRef.current,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
       onSurge: standalone
         ? () => {
@@ -202,9 +200,6 @@ export function AiLandingConcept({
   return (
     <div className={`ai-concept ai-concept--landing ai-concept--${view ?? 'ask'}`}>
       <section className="ai-hero">
-        {carousel && standalone ? (
-          <canvas className="ai-hero__glow" ref={glowRef} aria-hidden="true" />
-        ) : null}
         {carousel ? <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" /> : null}
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}
