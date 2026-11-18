@@ -4,12 +4,13 @@
  * home's swirl (lib/aiSheen), and heavy as mercury is (user, 2026-11-18):
  * dense, slow to run, splitting as it moves and gathering into balls. A
  * round drop follows the pointer on a spring, lagging and running on a
- * little past where it stops; behind it a short thread along a smooth curve
- * that, a little way back, pinches into a row of beads left lying where they
- * fell; and on a quick move, balls thrown off that roll on, slow and are gone.
+ * little past where it stops; behind it a thread along a smooth curve, left
+ * lying where it was drawn, that here and there pinches into a row of beads;
+ * and on a quick move, balls thrown off that roll on, slow and are gone.
  * A drop that runs into one of the few beads of the home's swirl the swirl
- * offers (setWakeHosts, user 2026-11-18) catches on its edge and is dragged
- * along behind it, drawn out into a neck, until it tears away.
+ * offers (setWakeHosts, user 2026-11-18), or a bead that floats through the
+ * wake, catches some on its edge and drags it along behind, drawn out into a
+ * neck, until it tears away.
  * It lies over the page on a canvas of its own that takes no clicks, and
  * sleeps once everything has settled.
  *
@@ -19,7 +20,7 @@
 import { createSheen } from './aiSheen.js';
 
 // How long the thread lasts behind the drop, in ms.
-const WAKE_MS = 650;
+const WAKE_MS = 1600;
 // The spring the drop follows the pointer on: its pull, and how much of its
 // speed it keeps each frame — a little under critical, so it just overshoots.
 // A heavier one drew the wake back into the pointer (user, 2026-11-18).
@@ -38,7 +39,7 @@ const STEP = 3;
 const STICK_MS = 3200;
 const STICK_MAX = 6;
 // How soon a bead may catch again once its drop has gone, in ms.
-const STICK_REST = 1500;
+const STICK_REST = 1000;
 
 // The beads the drops may catch on, { id, x, y, radius, dx, dy } in the
 // window's pixels, (dx, dy) the way each is moving, and when they were last
@@ -202,6 +203,13 @@ export function attachPearlWake() {
     if (energy > 0.4) {
       catchOn(head.x, head.y, 0.7, now);
     }
+    // And a bead the swirl carries through the wake left lying picks some up.
+    for (let index = 0; index < path.length; index += 3) {
+      const point = path[index];
+      if (point.energy > 0.2 && now - point.at < WAKE_MS * 0.8) {
+        catchOn(point.x, point.y, 0.7, now);
+      }
+    }
     hang(now);
     return speed;
   }
@@ -217,9 +225,9 @@ export function attachPearlWake() {
     mask.fillStyle = '#ffffff';
 
     // The thread: discs along a smooth curve through the path, each as wide
-    // as the liquid is fresh there and as fast as the drop was going. Just
-    // behind the drop it is whole; further back it pinches at even steps
-    // into round beads, which lie where they fell and shrink as they go.
+    // as the drop was going fast there. It lies where it was left, keeping
+    // its width until it is nearly gone; here and there along it — not all
+    // the way — a stretch pinches at even steps into round beads.
     for (let index = 1; index < path.length; index += 1) {
       const a = path[Math.max(0, index - 2)];
       const b = path[index - 1];
@@ -233,12 +241,16 @@ export function attachPearlWake() {
         const fresh = Math.max(0, 1 - age / WAKE_MS);
         const pace = Math.min(1, (b.speed + (c.speed - b.speed) * share) / 30);
         const lively = b.energy + (c.energy - b.energy) * share;
-        const full = base * 0.5 * (0.45 + 0.55 * fresh) * (0.8 + 0.3 * pace) * lively;
-        const gap = full * BEAD_GAP + 1;
-        const through = (((b.run + (c.run - b.run) * share) / gap) % 1) * 2 - 1;
+        const full =
+          base * 0.5 * (0.8 + 0.3 * pace) * lively * (0.75 + 0.25 * fresh) * Math.min(1, fresh * 5);
+        const reach = b.run + (c.run - b.run) * share;
+        const through = ((reach / (base * 0.5 * BEAD_GAP)) % 1) * 2 - 1;
         const bead = Math.sqrt(Math.max(0, 1 - 1.5 * Math.abs(through)));
-        const split = Math.min(1, Math.max(0, (0.92 - fresh) / 0.25));
-        const radius = full * (bead + (1 - bead) * (1 - split) * 0.75) * Math.min(1, fresh * 6);
+        // Which stretches break: a slow, uneven rise and fall along the way.
+        const breaks = 0.5 + 0.5 * Math.sin(reach / 170) * Math.sin(reach / 97 + 1.3);
+        const split =
+          Math.min(1, Math.max(0, (breaks - 0.5) / 0.2)) * Math.min(1, Math.max(0, (0.8 - fresh) / 0.3));
+        const radius = full * (bead + (1 - bead) * (1 - split) * 0.85);
         mask.globalAlpha = 1;
         mask.beginPath();
         mask.arc(at.x, at.y, radius, 0, Math.PI * 2);
