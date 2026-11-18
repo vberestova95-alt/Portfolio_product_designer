@@ -5,9 +5,11 @@
  * soap film. The vortex draws where the comets are as a plain white mask;
  * this lays the colour over it in WebGL, blurring the mask smooth first.
  *
- * createSheen(canvas, { level, solid, side, scale }) → { mask, begin(width, height), render(time), resize() },
+ * createSheen(canvas, { level, solid, side, scale, dome, spill }) → { mask, begin(width, height), render(time), resize() },
  * or null without WebGL (the comets are then left out). `mask` is a 2D context to draw into,
- * in CSS pixels once `begin` has set it up for the frame.
+ * in CSS pixels once `begin` has set it up for the frame. `dome` rounds the
+ * top of each drop up to a ball instead of leaving it flat, and `spill` is
+ * how much of a wet haze lies round the body.
  */
 
 // The mask is a power-of-two square, so it can be blurred through its mipmaps.
@@ -33,6 +35,8 @@ uniform vec2 texel;
 // Where the liquid's surface lies in the blurred mask, and how solid it is.
 uniform float level;
 uniform float solid;
+uniform float dome;
+uniform float spill;
 #define LEVEL level
 varying vec2 uv;
 
@@ -45,6 +49,15 @@ float soft(vec2 p) {
   vec2 x = vec2(texel.x * 4.0, 0.0);
   vec2 y = vec2(0.0, texel.y * 4.0);
   return at(p) * 0.4 + (at(p + x) + at(p - x) + at(p + y) + at(p - y)) * 0.15;
+}
+
+// The mask blurred far wider, past the edge of a drop: it keeps rising to
+// the middle of each, so it says how deep inside one a point lies.
+float deep(vec2 p) {
+  vec2 x = vec2(texel.x * 6.0, 0.0);
+  vec2 y = vec2(0.0, texel.y * 6.0);
+  return (texture2D(mask, p + x, 3.0).a + texture2D(mask, p - x, 3.0).a +
+          texture2D(mask, p + y, 3.0).a + texture2D(mask, p - y, 3.0).a) * 0.25;
 }
 
 // Smooth value noise and a few octaves of it: the liquid's slow currents.
@@ -94,6 +107,17 @@ float height(float d) {
   return sqrt(h * (2.0 - h));
 }
 
+// The surface at p: the steep rise from the edge, and with a dome, the top
+// rounding on up to the middle of the drop as a ball's does, not flat.
+float surface(vec2 p) {
+  float h = height(soft(p));
+  if (dome <= 0.0) {
+    return h;
+  }
+  float c = clamp(deep(p) / 0.75, 0.0, 1.0);
+  return h * mix(1.0, 0.2 + 0.8 * sqrt(c * (2.0 - c)), dome) * (1.0 + dome);
+}
+
 void main() {
   // The mask is read through a flowing current, so the drops wander and swell.
   vec2 current = vec2(fbm(uv * 4.0 + vec2(0.0, time * 0.18)),
@@ -105,10 +129,6 @@ void main() {
     return;
   }
   float e = texel.x * 2.5;
-  float right = soft(p + vec2(e, 0.0));
-  float left = soft(p - vec2(e, 0.0));
-  float below = soft(p + vec2(0.0, e));
-  float above = soft(p - vec2(0.0, e));
   float marble = fbm(p * 9.0 + current * 3.0 + vec2(time * 0.08, 0.0));
 
   // The body: one surface over the whole field, so drops pull together into
@@ -118,7 +138,8 @@ void main() {
   float rings = 0.03 * sin(d * 90.0 - time * 2.2 + marble * 3.0);
   vec2 grain = vec2(fbm(p * 30.0 + current * 4.0 + vec2(time * 0.1, 0.0)),
                     fbm(p * 30.0 + vec2(3.1, 7.7) - current * 4.0)) - 0.5;
-  vec2 rise = vec2(height(right) - height(left), height(below) - height(above));
+  vec2 rise = vec2(surface(p + vec2(e, 0.0)) - surface(p - vec2(e, 0.0)),
+                   surface(p + vec2(0.0, e)) - surface(p - vec2(0.0, e)));
   vec3 normal = normalize(vec3(-rise * 3.0 + grain * 0.08 + rise * rings * 8.0, 1.0));
   normal.y = -normal.y;
 
@@ -148,10 +169,10 @@ void main() {
   color += vec3(0.1) * broad + vec3(0.95) * glint * body;
 
   // Around the body, a faint tinted spill where the liquid has run thin.
-  float spill = smoothstep(0.008, LEVEL, d) * 0.16;
-  vec3 haze = mix(pearl, hue, 0.6);
-  vec3 shade = mix(haze, min(color, 1.0), body);
-  float alpha = max(body * solid, spill);
+  float haze = smoothstep(0.008, LEVEL, d) * spill;
+  vec3 tint = mix(pearl, hue, 0.6);
+  vec3 shade = mix(tint, min(color, 1.0), body);
+  float alpha = max(body * solid, haze);
   gl_FragColor = vec4(shade * alpha, alpha);
 }
 `;
@@ -163,7 +184,10 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function createSheen(canvas, { level = 0.13, solid = 0.97, side = MASK, scale = SCALE } = {}) {
+export function createSheen(
+  canvas,
+  { level = 0.13, solid = 0.97, side = MASK, scale = SCALE, dome = 0, spill = 0.16 } = {},
+) {
   const gl = canvas?.getContext('webgl', { premultipliedAlpha: true, alpha: true });
   if (!gl) {
     return null;
@@ -190,6 +214,8 @@ export function createSheen(canvas, { level = 0.13, solid = 0.97, side = MASK, s
   const time = gl.getUniformLocation(program, 'time');
   gl.uniform1f(gl.getUniformLocation(program, 'level'), level);
   gl.uniform1f(gl.getUniformLocation(program, 'solid'), solid);
+  gl.uniform1f(gl.getUniformLocation(program, 'dome'), dome);
+  gl.uniform1f(gl.getUniformLocation(program, 'spill'), spill);
   gl.uniform2f(gl.getUniformLocation(program, 'texel'), 1 / side, 1 / side);
 
   const texture = gl.createTexture();

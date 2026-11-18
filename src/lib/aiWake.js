@@ -82,8 +82,10 @@ export function attachPearlWake() {
   });
   document.body.append(canvas);
   // A thinner thread than the comets, tearing into drops where it thins, and
-  // drawn at full size on a finer mask, so its edge stays smooth.
-  const sheen = createSheen(canvas, { level: 0.42, solid: 0.97, side: 1024, scale: 1 });
+  // drawn at full size on a finer mask, so its edge stays smooth. Rounded up
+  // to a ball on top and with no wet haze round it: mercury wets nothing, so
+  // it meets the page only along a sharp rim it rolls under (user, 2026-11-18).
+  const sheen = createSheen(canvas, { level: 0.42, solid: 0.97, side: 1024, scale: 1, dome: 1, spill: 0 });
   if (!sheen) {
     canvas.remove();
     return () => {};
