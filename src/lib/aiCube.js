@@ -15,6 +15,12 @@
  * `frosted` (the AI subdomain) trades the blue for milky glass, turning
  * corner-on: the case pressed right up under it, sharp along the bottom and
  * fading into frost towards the top, still running like liquid.
+ *
+ * `open` (with `frosted`, the game at the bottom of the subdomain's home,
+ * user 2026-11-18) takes the lid off: the same glass, hollow, tipped so the
+ * opening shows, and a `cube:fill` event ({ detail: share }) brings the
+ * mercury in it up to that share of its depth, the same mirror as the
+ * cursor's (lib/aiSheen), its top rolled round where it meets the walls.
  */
 
 import { NET_GLSL } from './cubeNet.js';
@@ -36,6 +42,7 @@ uniform float textured;
 uniform float spin;
 uniform float netFrom;
 uniform float netTo;
+uniform float level;
 
 mat3 rotation(float yaw, float pitch) {
   float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
@@ -56,8 +63,25 @@ float ripple(vec3 p, float amount, float speed) {
 
 mat3 turn;
 
+#ifdef OPEN
+// The hollow: the inside of the walls, running on up through where the lid was.
+float hollow(vec3 q) {
+  return roundBox(q - vec3(0.0, 0.5, 0.0), vec3(0.5, 1.0, 0.5), 0.12);
+}
+#endif
+
 float core(vec3 p) {
   vec3 q = turn * p;
+#ifdef OPEN
+  // The mercury, lying in the bottom up to its level, rolled round at the top
+  // where it draws back from the walls, and trembling as it fills.
+  if (level < 0.01) {
+    return 10.0;
+  }
+  float depth = level * 1.04;
+  return roundBox(q - vec3(0.0, -0.5 + depth * 0.5, 0.0), vec3(0.49, depth * 0.5, 0.49),
+                  min(0.13, depth * 0.5)) + ripple(q * 2.2, 0.006, 2.4);
+#endif
 #ifdef FROSTED
   return roundBox(q, vec3(0.555), 0.16) + ripple(q, 0.012, 1.2);
 #else
@@ -67,6 +91,9 @@ float core(vec3 p) {
 
 float shell(vec3 p) {
   vec3 q = turn * p;
+#ifdef OPEN
+  return max(roundBox(q, vec3(0.6), 0.2), -hollow(q)) + ripple(q * 1.2, 0.008, 0.7);
+#endif
 #ifdef FROSTED
   return roundBox(q, vec3(0.6), 0.2) + ripple(q * 1.2, 0.02, 0.7);
 #else
@@ -123,9 +150,39 @@ vec3 picture(vec3 q, vec3 n, float blur) {
 #endif
 }
 
+#ifdef OPEN
+// The pearl's colours round a circle: pink, lilac, sky (as in lib/aiSheen).
+vec3 shellHue(float t) {
+  vec3 pink = vec3(1.0, 0.84, 0.94);
+  vec3 lilac = vec3(0.86, 0.82, 1.0);
+  vec3 sky = vec3(0.82, 0.93, 1.0);
+  float x = fract(t) * 3.0;
+  return x < 1.0 ? mix(pink, lilac, smoothstep(0.0, 1.0, x))
+       : x < 2.0 ? mix(lilac, sky, smoothstep(1.0, 2.0, x))
+       : mix(sky, pink, smoothstep(2.0, 3.0, x));
+}
+
+// Mercury: a mirror of a milky room, lavender low down, the bright window
+// above, pink, lilac and sky sliding round with the turn of the surface.
+vec3 mercury(vec3 p, vec3 direction, vec3 light) {
+  vec3 n = normalOf(p, true);
+  vec3 r = reflect(direction, n);
+  float lit = smoothstep(-0.7, 0.8, r.y - r.x * 0.3);
+  vec3 hue = shellHue(atan(r.y, r.x) / 6.28318 + p.x * 0.4 + time * 0.03);
+  vec3 color = mix(vec3(0.74, 0.72, 0.86), vec3(0.97, 0.96, 1.0), lit) * mix(vec3(1.0), hue, 0.5);
+  float rim = pow(1.0 - clamp(dot(n, -direction), 0.0, 1.0), 2.0);
+  color = mix(color, min(hue * 1.06, 1.0), 0.55 * rim);
+  color = mix(color, vec3(1.0), 0.7 * smoothstep(0.8, 0.95, lit) * (1.0 - rim));
+  return color + vec3(0.9) * smoothstep(0.96, 0.99, dot(r, light));
+}
+#endif
+
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * resolution) / resolution.y;
-#ifdef FROSTED
+#ifdef OPEN
+  // Upright and tipped towards the eye, so the opening shows, turning slowly.
+  turn = rotation(0.785 + time * 0.12 + tilt.x * 0.5, -0.55 + tilt.y * 0.3);
+#elif defined(FROSTED)
   // Tipped corner-on, so it reads as a rounded hexagon, and turning; a new
   // case gives it an extra quarter turn.
   turn = rotation(0.785 + time * 0.3 + spin + tilt.x, 0.62 + sin(time * 0.19) * 0.08 + tilt.y);
@@ -139,6 +196,14 @@ void main() {
   vec3 fill = normalize(vec3(0.8, -0.2, 0.6));
 
   float hit = march(origin, direction, false);
+#ifdef OPEN
+  // Seen down through the opening, the mercury is bare.
+  float pool = march(origin, direction, true);
+  if (pool > 0.0 && (hit < 0.0 || pool < hit)) {
+    gl_FragColor = vec4(mercury(origin + direction * pool, direction, light), 1.0);
+    return;
+  }
+#endif
   if (hit < 0.0) {
     gl_FragColor = vec4(0.0);
     return;
@@ -160,6 +225,26 @@ void main() {
   vec3 frost = vec3(0.95, 0.95, 0.968) * (0.93 + 0.07 * (dot(normal, light) * 0.5 + 0.5));
   vec3 glass = mix(frost, vec3(1.0), fresnel * 0.8);
   float cover = 0.6 + fresnel * 0.32;
+#ifdef OPEN
+  // Inside the walls the glass lies in its own shade, each wall apart in tone
+  // and deeper down the darker, so the hollow reads as one; the cut rim
+  // round the opening catches the light.
+  vec3 q = turn * surface;
+  float within = 1.0 - smoothstep(0.0, 0.02, abs(hollow(q)) - abs(roundBox(q, vec3(0.6), 0.2)) + 0.01);
+  float side = 0.62 + 0.38 * max(dot(normal, light), 0.0);
+  float deep = mix(0.72, 1.0, smoothstep(-0.5, 0.55, q.y));
+  glass = mix(glass, vec3(0.88, 0.86, 0.95) * side * deep, within * 0.85);
+  cover = mix(cover, 0.94, within);
+  float rim = smoothstep(0.42, 0.5, q.y) * (1.0 - within);
+  glass = mix(glass, vec3(1.0), rim * 0.85);
+  cover = max(cover, rim);
+  // Through the walls, the mercury dimmed by the frost.
+  if (coreHit > 0.0) {
+    vec3 seen = mercury(surface + inside * (coreHit + 0.01), inside, light);
+    glass = mix(seen, glass, 0.55 + fresnel * 0.35);
+    cover = 0.95;
+  }
+#else
   if (coreHit > 0.0) {
     vec3 at = surface + inside * (coreHit + 0.01);
     vec3 n = normalOf(at, true);
@@ -170,6 +255,7 @@ void main() {
     glass = mix(seen, glass, 0.1 + 0.25 * haze + fresnel * 0.55);
     cover = 0.96;
   }
+#endif
   glass += vec3(1.0) * shine * 0.3;
   cover = clamp(cover + shine * 0.3, 0.0, 1.0);
   gl_FragColor = vec4(glass * cover, cover);
@@ -228,14 +314,18 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function attachAiCube(canvas, { frosted = false } = {}) {
+export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
   const gl = canvas?.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl) {
     return () => {};
   }
 
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, `${frosted ? '#define FROSTED\n' : ''}${FRAGMENT}`);
+  const fragment = compile(
+    gl,
+    gl.FRAGMENT_SHADER,
+    `${frosted ? '#define FROSTED\n' : ''}${open ? '#define OPEN\n' : ''}${FRAGMENT}`,
+  );
   if (!vertex || !fragment) {
     return () => {};
   }
@@ -262,6 +352,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
   const blend = gl.getUniformLocation(program, 'blend');
   const textured = gl.getUniformLocation(program, 'textured');
   const spinAt = gl.getUniformLocation(program, 'spin');
+  const levelAt = gl.getUniformLocation(program, 'level');
   const netAt = [gl.getUniformLocation(program, 'netFrom'), gl.getUniformLocation(program, 'netTo')];
   // Whether each picture is a laid-out net of six faces (lib/cubeNet.js).
   let nets = [false, false];
@@ -298,6 +389,9 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
   let spin = 0;
   let spinTarget = 0;
   let wanted = null;
+  // How full the open cube is, easing up to where the poured mercury has brought it.
+  let level = 0;
+  let levelTarget = 0;
 
   canvas.classList.add('is-live');
 
@@ -315,6 +409,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     gl.uniform1f(blend, fade);
     gl.uniform1f(textured, shown);
     gl.uniform1f(spinAt, spin);
+    gl.uniform1f(levelAt, level);
     gl.uniform1f(netAt[0], nets[0] ? 1 : 0);
     gl.uniform1f(netAt[1], nets[1] ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
@@ -335,6 +430,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     clock += delta;
     fade = Math.min(1, fade + delta * 1.6);
     shown += (showTarget - shown) * Math.min(1, delta * 3);
+    level += (levelTarget - level) * Math.min(1, delta * 4);
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
     draw();
@@ -413,6 +509,14 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     }
   }
 
+  function onFill(event) {
+    levelTarget = Math.min(1, Math.max(0, event.detail ?? 0));
+    if (reduceMotion) {
+      level = levelTarget;
+      draw();
+    }
+  }
+
   function onPointerMove(event) {
     pointer.tx = event.clientX / window.innerWidth - 0.5;
     pointer.ty = event.clientY / window.innerHeight - 0.5;
@@ -446,6 +550,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
   canvas.addEventListener('cube:detail', onDetail);
+  canvas.addEventListener('cube:fill', onFill);
   start();
 
   return () => {
@@ -455,6 +560,7 @@ export function attachAiCube(canvas, { frosted = false } = {}) {
     window.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('visibilitychange', onVisibility);
     canvas.removeEventListener('cube:detail', onDetail);
+    canvas.removeEventListener('cube:fill', onFill);
     canvas.classList.remove('is-live');
   };
 }

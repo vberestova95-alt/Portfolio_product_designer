@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { attachAiCube } from '../lib/aiCube.js';
 import { attachShotField } from '../lib/aiShotField.js';
+import { setWakeSink } from '../lib/aiWake.js';
 import { AboutSection } from '../pages/HomePage.jsx';
 import { WorkList } from './AiConcept.jsx';
 
 /*
  * What the AI subdomain's home holds below its first screen, a screen each,
  * in scroll order: the work history, the UI concepts drifting over a bulge,
- * every case as a list, and the photo game, kept behind a button since its
- * look stands apart from the rest.
+ * every case as a list, and the photo game, kept inside an open cube since
+ * its look stands apart from the rest.
  */
+
+// How many of the cursor's balls fill the cube to the brim.
+const CUP_BALLS = 40;
 
 // Squares cut from the Dribbble shots (lib/aiShotField.js lays them out).
 const CONCEPT_TILES = Object.values(
@@ -73,9 +78,52 @@ export function AiCases({ items }) {
   );
 }
 
-// The photo game from the main site, opened only on request.
+/*
+ * The photo game from the main site, opened only on request (user,
+ * 2026-11-18): the cube from the top of the page with its lid off, which the
+ * cursor's mercury runs into while the pointer is held over it; once it is
+ * full, the game opens. A click or a key opens it at once, as on touch
+ * screens, where there is no mercury to pour.
+ */
 export function AiGame() {
   const [open, setOpen] = useState(false);
+  const cupRef = useRef(null);
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      return undefined;
+    }
+    const cup = cupRef.current;
+    const canvas = canvasRef.current;
+    const detach = attachAiCube(canvas, { frosted: true, open: true });
+    let balls = 0;
+    let timer = 0;
+    setWakeSink({
+      area: () => cup.getBoundingClientRect(),
+      // The opening lies in the canvas's upper third.
+      mouth: () => {
+        const box = canvas.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height * 0.3, width: box.width * 0.4 };
+      },
+      land: () => {
+        if (balls >= CUP_BALLS) {
+          return;
+        }
+        balls += 1;
+        canvas.dispatchEvent(new CustomEvent('cube:fill', { detail: balls / CUP_BALLS }));
+        if (balls === CUP_BALLS) {
+          // A moment brim-full before the game opens.
+          timer = window.setTimeout(() => setOpen(true), 700);
+        }
+      },
+    });
+    return () => {
+      setWakeSink(null);
+      window.clearTimeout(timer);
+      detach();
+    };
+  }, [open]);
 
   return (
     <section className="ai-more ai-more--game" aria-label="A game">
@@ -86,9 +134,18 @@ export function AiGame() {
       ) : (
         <div className="ai-game__offer">
           <h2>Got a minute?</h2>
-          <p>A small puzzle with my film photos: turn the pieces until every picture is whole.</p>
-          <button type="button" className="ai-pill" onClick={() => setOpen(true)}>
-            Look, play
+          <p>
+            A small puzzle with my film photos: turn the pieces until every picture is whole. Hold
+            the cursor over the cube and fill it with mercury to play.
+          </p>
+          <button
+            type="button"
+            className="ai-game__cup"
+            ref={cupRef}
+            aria-label="Play the photo puzzle"
+            onClick={() => setOpen(true)}
+          >
+            <canvas className="ai-game__canvas" ref={canvasRef} aria-hidden="true" />
           </button>
         </div>
       )}

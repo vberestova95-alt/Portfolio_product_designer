@@ -11,6 +11,9 @@
  * offers (setWakeHosts, user 2026-11-18), or a bead that floats through the
  * wake, catches some on its edge and drags it along behind, drawn out into a
  * neck, until it tears away.
+ * Held over the open cube at the bottom of the home (setWakeSink, user
+ * 2026-11-18), the drop runs off into it, a ball at a time, drawn into the
+ * opening, for as long as the pointer stays there.
  * It lies over the page on a canvas of its own that takes no clicks, and
  * sleeps once everything has settled.
  *
@@ -40,6 +43,8 @@ const STICK_MS = 3200;
 const STICK_MAX = 6;
 // How soon a bead may catch again once its drop has gone, in ms.
 const STICK_REST = 1000;
+// How often a ball runs off into the open cube, in ms.
+const POUR_MS = 55;
 
 // The beads the drops may catch on, { id, x, y, radius, dx, dy } in the
 // window's pixels, (dx, dy) the way each is moving, and when they were last
@@ -50,6 +55,15 @@ let hostsAt = 0;
 export function setWakeHosts(list) {
   hosts = list;
   hostsAt = performance.now();
+}
+
+// Where the mercury may be poured: { area() → the box the pointer pours
+// from, mouth() → { x, y, width } of the opening, land() for each ball that
+// falls in }, in the window's pixels, or null.
+let sink = null;
+
+export function setWakeSink(next) {
+  sink = next;
 }
 
 // A point `t` of the way along a Catmull-Rom curve through b and c.
@@ -103,6 +117,7 @@ export function attachPearlWake() {
   const caught = new Map();
   let started = false;
   let thrown = 0;
+  let poured = 0;
   // How lively the liquid is: up at once with speed, ebbing away at rest.
   let energy = 0;
   // How far the drop has run in all, so the beads stay where they were left.
@@ -171,6 +186,30 @@ export function attachPearlWake() {
     head.y += head.vy;
     const speed = Math.hypot(head.vx, head.vy);
     energy = Math.max(energy * 0.93, Math.min(1, speed / 6));
+    // Over the open cube it keeps flowing, even with the mouse at rest, and
+    // a ball runs off it into the opening every so often.
+    const area = sink?.area();
+    const pouring =
+      area &&
+      pointer.x >= area.left &&
+      pointer.x <= area.right &&
+      pointer.y >= area.top &&
+      pointer.y <= area.bottom;
+    if (pouring) {
+      energy = Math.max(energy, 0.7);
+      if (now - poured > POUR_MS) {
+        poured = now;
+        drops.push({
+          x: head.x,
+          y: head.y,
+          vx: head.vx * 0.3 + (Math.random() - 0.5) * 1.5,
+          vy: head.vy * 0.3 - 1 - Math.random(),
+          size: 0.45 + Math.random() * 0.3,
+          at: now,
+          pour: true,
+        });
+      }
+    }
     run += speed;
     path.push({ x: head.x, y: head.y, at: now, speed, energy, run });
     while (path.length && now - path[0].at > WAKE_MS) {
@@ -191,8 +230,25 @@ export function attachPearlWake() {
         at: now,
       });
     }
+    const mouth = sink?.mouth();
     for (let index = drops.length - 1; index >= 0; index -= 1) {
       const drop = drops[index];
+      // A poured ball is drawn into the opening and gone once it is in.
+      if (drop.pour) {
+        if (!mouth || now - drop.at > 2000) {
+          drops.splice(index, 1);
+          continue;
+        }
+        drop.vx = (drop.vx + (mouth.x - drop.x) * 0.03) * 0.86;
+        drop.vy = (drop.vy + (mouth.y - drop.y) * 0.03 + 0.35) * 0.86;
+        drop.x += drop.vx;
+        drop.y += drop.vy;
+        if (Math.hypot(mouth.x - drop.x, mouth.y - drop.y) < mouth.width * 0.2) {
+          drops.splice(index, 1);
+          sink.land();
+        }
+        continue;
+      }
       drop.x += drop.vx;
       drop.y += drop.vy;
       drop.vx *= DROP_KEEP;
@@ -272,7 +328,7 @@ export function attachPearlWake() {
 
     // The thrown balls, whole as they roll and slow, gone only at the last.
     for (const drop of drops) {
-      const life = 1 - (now - drop.at) / DROP_MS;
+      const life = drop.pour ? 1 : 1 - (now - drop.at) / DROP_MS;
       mask.globalAlpha = 1;
       mask.beginPath();
       mask.arc(drop.x, drop.y, base * 0.5 * drop.size * Math.min(1, life * 4), 0, Math.PI * 2);
