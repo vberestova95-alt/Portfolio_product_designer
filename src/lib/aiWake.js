@@ -3,7 +3,7 @@
  * 2026-11-14, as mercury 2026-11-18): the same liquid as the comets in the
  * home's swirl (lib/aiSheen), and heavy as mercury is (user, 2026-11-18):
  * dense, slow to run, splitting as it moves and gathering into balls. A
- * round drop follows the pointer on a heavy spring, lagging and running on a
+ * round drop follows the pointer on a spring, lagging and running on a
  * little past where it stops; behind it a short thread along a smooth curve
  * that, a little way back, pinches into a row of beads left lying where they
  * fell; and on a quick move, balls thrown off that roll on, slow and are gone.
@@ -19,16 +19,16 @@
 import { createSheen } from './aiSheen.js';
 
 // How long the thread lasts behind the drop, in ms.
-const WAKE_MS = 520;
+const WAKE_MS = 650;
 // The spring the drop follows the pointer on: its pull, and how much of its
-// speed it keeps each frame — heavy, a little under critical, so it lags and
-// just overshoots.
-const PULL = 0.11;
-const KEEP = 0.72;
+// speed it keeps each frame — a little under critical, so it just overshoots.
+// A heavier one drew the wake back into the pointer (user, 2026-11-18).
+const PULL = 0.16;
+const KEEP = 0.68;
 // How long a thrown ball lives, in ms, and how much speed it keeps a frame:
-// it rolls rather than slides.
-const DROP_MS = 1100;
-const DROP_KEEP = 0.93;
+// it keeps its shape to the last.
+const DROP_MS = 700;
+const DROP_KEEP = 0.9;
 // How far apart the beads the thread pinches into lie, in drop widths.
 const BEAD_GAP = 2.8;
 // Steps along the curve, in CSS pixels.
