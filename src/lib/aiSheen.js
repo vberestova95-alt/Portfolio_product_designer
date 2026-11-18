@@ -102,21 +102,36 @@ void main() {
   // Fine glossy veins where the streaks crowd together.
   color += 0.14 * smoothstep(0.62, 0.72, marble) * smoothstep(0.15, 0.5, d);
 
-  // Mercury (user, 2026-11-18): the liquid as a surface with a fine grain
-  // running in it, catching two lights in small sharp glints.
+  // Mercury (user, 2026-11-18): a dense mirror of a liquid, flat on top and
+  // rolling over steeply at its edge, with rings running across it and a
+  // fine grain, reflecting a bright sky over a dark horizon.
   vec2 grain = vec2(fbm(p * 26.0 + current * 4.0 + vec2(time * 0.12, 0.0)),
                     fbm(p * 26.0 + vec2(3.1, 7.7) - current * 4.0)) - 0.5;
-  vec3 normal = normalize(vec3(-slope * 12.0 + grain * 1.1, 1.0));
+  vec2 down = length(slope) > 0.0001 ? normalize(slope) : vec2(0.0);
+  float rings = sin(d * 38.0 - time * 2.4 + marble * 4.0) * smoothstep(0.25, 0.6, d);
+  vec3 normal = normalize(vec3(-slope * 16.0 - down * rings * 0.22 + grain * 0.8, 1.0));
   float body = smoothstep(0.08, 0.35, d);
-  // Hard-edged, as light lies on liquid metal, not a soft bloom.
-  float glint = smoothstep(0.94, 0.975, dot(normal, normalize(vec3(-0.35, 0.55, 1.0)))) +
-                0.7 * smoothstep(0.955, 0.985, dot(normal, normalize(vec3(0.5, -0.3, 1.0))));
+  // What the mirror shows: tilted up, the light sky; turned away at the rim,
+  // the dark ground; and between them the horizon as a hard dark line.
+  vec2 seen = normal.xy * 2.0 * normal.z;
+  float sky = smoothstep(-0.55, 0.35, seen.y * 0.8 - seen.x * 0.35);
+  float horizon = smoothstep(0.1, 0.0, abs(seen.y * 0.8 - seen.x * 0.35 + 0.18));
+  float mirror = mix(0.42, 1.12, sky) - 0.3 * horizon;
+  color *= mix(1.0, mirror, 0.75 * body);
+  color += 0.08 * (grain.x + grain.y) * body;
+  // Hard-edged lights, each with a small star, as light lies on liquid metal.
+  float hit = dot(normal, normalize(vec3(-0.35, 0.55, 1.0)));
+  float glint = smoothstep(0.955, 0.985, hit) +
+                0.7 * smoothstep(0.965, 0.99, dot(normal, normalize(vec3(0.5, -0.3, 1.0))));
+  vec2 star = (normal.xy - normalize(vec3(-0.35, 0.55, 1.0)).xy) * 40.0;
+  glint += 0.6 * smoothstep(0.93, 1.0, hit) *
+           (exp(-abs(star.x) * 6.0) + exp(-abs(star.y) * 6.0));
   glint *= body;
-  color += 0.1 * (grain.x + grain.y) * body;
-  color += vec3(0.85) * glint;
+  color += vec3(0.95) * glint;
 
-  // Thinner and thicker in places, so the liquid never lies flat.
+  // Dense in the body, as mercury is, and only thinning out at its edge.
   float alpha = smoothstep(0.0, 0.6, d) * (0.6 + 0.35 * marble);
+  alpha = mix(alpha, 0.96, smoothstep(0.18, 0.42, d));
   alpha = max(alpha, min(1.0, glint) * 0.9);
   gl_FragColor = vec4(min(color, 1.0) * alpha, alpha);
 }
