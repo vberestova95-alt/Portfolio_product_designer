@@ -1171,12 +1171,80 @@ function SectionPart({ part }) {
 }
 
 /*
+ * A row of tiles that runs past its box can be pulled sideways with the mouse
+ * (user, 2026-12-05); a pull that moved swallows the click at its end, so
+ * letting go over a tile doesn't open it. Touch and the trackpad scroll it
+ * natively.
+ */
+function useDragScroll(ref) {
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) {
+      return undefined;
+    }
+    let start = null;
+    let moved = false;
+
+    const onDown = (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || row.scrollWidth <= row.clientWidth) {
+        return;
+      }
+      start = { x: event.clientX, left: row.scrollLeft };
+      moved = false;
+    };
+    const onMove = (event) => {
+      if (!start) {
+        return;
+      }
+      const dx = event.clientX - start.x;
+      if (!moved && Math.abs(dx) > 5) {
+        moved = true;
+        row.classList.add('is-dragging');
+      }
+      if (moved) {
+        row.scrollLeft = start.left - dx;
+      }
+    };
+    const onUp = () => {
+      start = null;
+      row.classList.remove('is-dragging');
+    };
+    const onClick = (event) => {
+      if (moved) {
+        event.preventDefault();
+        event.stopPropagation();
+        moved = false;
+      }
+    };
+    // Links are dragged out as URLs by default; here the row moves instead.
+    const onDragStart = (event) => event.preventDefault();
+
+    row.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    row.addEventListener('click', onClick, true);
+    row.addEventListener('dragstart', onDragStart);
+    return () => {
+      row.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      row.removeEventListener('click', onClick, true);
+      row.removeEventListener('dragstart', onDragStart);
+    };
+  }, [ref]);
+}
+
+/*
  * Closing block of every case: the rest of the work, so the case is a loop
  * rather than a dead end. Compact tiles without covers — each project is told
- * apart by a dot in its home-card surface colour (keyed by `surface`).
+ * apart by a dot in its home-card surface colour (keyed by `surface`). More
+ * tiles than fit run on to the right and the row scrolls.
  */
 function NextProjects({ items }) {
   const text = useUi().case;
+  const rowRef = useRef(null);
+
+  useDragScroll(rowRef);
 
   if (!items.length) {
     return null;
@@ -1189,7 +1257,7 @@ function NextProjects({ items }) {
         <h2>{text.otherProjects}</h2>
       </header>
 
-      <div className="case-next__grid">
+      <div className="case-next__grid" ref={rowRef}>
         {items.map((item) => (
           <a
             key={item.id}

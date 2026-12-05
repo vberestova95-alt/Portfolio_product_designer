@@ -5,6 +5,7 @@ import { SiteHeader } from '../components/SiteHeader.jsx';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
+import { getEffects, setEffects, useEffects } from '../lib/effects.js';
 import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
@@ -35,8 +36,10 @@ function saveView(view) {
  * carousels. Yes: the work spirals out of the blue cube, and the frames are
  * the way into the cases — pointing at one names its project in the middle,
  * a click opens it; with nothing pointed at, the middle goes through the
- * projects on its own. No: the cases as a plain list. The answer is kept, and
- * a switch at the top stops the carousel or sets it going again. Along the
+ * projects on its own. No: the cases as a plain list. The answer is kept,
+ * and is the same as the effects setting on the floating panel
+ * (lib/effects, user 2026-12-05): a "No" turns the effects off, and with
+ * them off the page is plain and the cases are a list. Along the
  * bottom, the numbers on the left and the tools on the right. Opened by the
  * main site's AI projects link and, on its own, as the home of the AI
  * subdomain (`standalone`).
@@ -61,7 +64,10 @@ export function AiLandingConcept({
   const copyRef = useRef(null);
   const footRef = useRef(null);
   const activeRef = useRef(0);
-  const [view, setView] = useState(readView);
+  const [answer, setAnswer] = useState(readView);
+  const effects = useEffects();
+  // With the effects on, a page that was answered spins; with them off it is a list.
+  const view = !effects.on ? 'list' : answer ? 'carousel' : null;
   const [active, setActive] = useState(0);
   // The middle holds still while the mouse is on a frame or on the text itself.
   const [onFrame, setOnFrame] = useState(false);
@@ -78,7 +84,8 @@ export function AiLandingConcept({
     saveView(next);
     setOnFrame(false);
     setOnText(false);
-    setView(next);
+    setAnswer(next);
+    setEffects({ on: next === 'carousel' });
   }
 
   // Projects take turns along the arms, so one project's frames never bunch up.
@@ -123,6 +130,7 @@ export function AiLandingConcept({
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
       silk: standalone,
+      getSpeed: () => getEffects().spin,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
       onSurge: standalone
         ? () => {
@@ -181,22 +189,6 @@ export function AiLandingConcept({
     ? faces(current) ?? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
     : null;
 
-  // Sits in the header's row, once the visitor has answered the question.
-  const switcher = view ? (
-    <button
-      type="button"
-      className="ai-switch"
-      role="switch"
-      aria-checked={!carousel}
-      onClick={() => choose(carousel ? 'list' : 'carousel')}
-    >
-      <span className="ai-switch__track" aria-hidden="true">
-        <span className="ai-switch__knob" />
-      </span>
-      Stop the carousel
-    </button>
-  ) : null;
-
   return (
     <div className={`ai-concept ai-concept--landing ai-concept--${view ?? 'ask'}`}>
       <section className="ai-hero">
@@ -204,12 +196,11 @@ export function AiLandingConcept({
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}
         {standalone ? (
-          <ConceptHeader profile={profile} switcher={switcher} />
+          <ConceptHeader profile={profile} />
         ) : (
           <div className="ai-topbar">
             <div className="case-page__shell ai-topbar__shell">
               <SiteHeader profile={profile} />
-              {switcher}
             </div>
           </div>
         )}
@@ -226,6 +217,11 @@ export function AiLandingConcept({
               className="ai-hero__shape"
               detail={cubeDetail}
               frosted={standalone}
+              link={
+                carousel
+                  ? { href: current.href, label: `Open ${current.title}`, onHold: setOnText }
+                  : null
+              }
             />
             {carousel ? (
               <div

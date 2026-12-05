@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import { ContactLink } from './ContactLink.jsx';
+import { aiContacts } from '../lib/aiContacts.js';
 import { attachAiCube } from '../lib/aiCube.js';
 import { BrandLogo } from './BrandLogo.jsx';
 
@@ -37,7 +39,7 @@ export function projectFrames(item, caseStudy, limit = 4) {
  * fallback. `detail` ({ src, crop }) puts a case's interface inside it;
  * `frosted` makes it milky glass instead of blue.
  */
-export function CubeShape({ className = '', shapeRef, detail = null, frosted = false }) {
+export function CubeShape({ className = '', shapeRef, detail = null, frosted = false, link = null }) {
   const canvasRef = useRef(null);
 
   useEffect(() => attachAiCube(canvasRef.current, { frosted }), [frosted]);
@@ -48,6 +50,25 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
     }
   }, [detail?.src, detail?.crop?.join(), detail?.net]);
 
+  // With `link` ({ href, label, onHold }) the cube opens the case it holds
+  // (user, 2026-12-05), and holds the middle still while pointed at.
+  if (link) {
+    return (
+      <a
+        className={`ai-shape ai-shape--link ${className}`}
+        ref={shapeRef}
+        href={link.href}
+        aria-label={link.label}
+        onPointerEnter={() => link.onHold?.(true)}
+        onPointerLeave={() => link.onHold?.(false)}
+        onFocus={() => link.onHold?.(true)}
+        onBlur={() => link.onHold?.(false)}
+      >
+        <canvas className="ai-shape__canvas" ref={canvasRef} aria-hidden="true" />
+      </a>
+    );
+  }
+
   return (
     <div className={`ai-shape ${className}`} ref={shapeRef} aria-hidden="true">
       <canvas className="ai-shape__canvas" ref={canvasRef} />
@@ -56,16 +77,11 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
 }
 
 /*
- * The subdomain's header: the site's mark, the Dribbble shots, a way to
- * write, and the privacy page — the one-screen page has no footer to carry
- * it. `switcher` sits in the middle of its row.
+ * The subdomain's header: the site's mark and the main site's contacts with
+ * the privacy page (lib/aiContacts). On a phone they move to the bottom bar.
  */
-export function ConceptHeader({ profile, switcher = null }) {
-  const links = [
-    { key: 'shots', href: '/design-concepts', label: 'Dribbble' },
-    { key: 'privacy', href: '/privacy', label: 'Privacy' },
-    { key: 'contact', href: `mailto:${profile.email}`, label: 'Contact' },
-  ];
+export function ConceptHeader({ profile }) {
+  const links = aiContacts(profile);
 
   return (
     <header className="ai-header">
@@ -73,23 +89,33 @@ export function ConceptHeader({ profile, switcher = null }) {
         <BrandLogo name={profile.name} />
       </a>
 
-      {switcher}
-
       <nav className="ai-header__nav" aria-label="AI portfolio">
         {links.map((link) => (
-          <a key={link.key} href={link.href}>
-            {link.label}
-          </a>
+          <ContactLink key={link.key} contact={link} />
         ))}
       </nav>
     </header>
   );
 }
 
+// A four-point sparkle, the mark of work built with AI.
+function Sparkle() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path
+        d="M8 0.5c0.5 3.9 3.6 7 7.5 7.5-3.9 0.5-7 3.6-7.5 7.5-0.5-3.9-3.6-7-7.5-7.5 3.9-0.5 7-3.6 7.5-7.5z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 /*
  * The cases as a plain list, for those who would rather not ride the
  * carousel: each title over a line, its one-line pitch beside it, and a
- * preview of the case following the pointer along the list.
+ * preview of the case following the pointer along the list. The work built
+ * with AI (`ai` on the item) follows the product work a step apart, each
+ * with a small tag over its title (user, 2026-12-05).
  */
 export function WorkList({ items }) {
   const previewRef = useRef(null);
@@ -117,23 +143,37 @@ export function WorkList({ items }) {
     previewRef.current?.classList.remove('is-on');
   }
 
+  const groups = [items.filter((item) => !item.ai), items.filter((item) => item.ai)].filter(
+    (group) => group.length,
+  );
+
   return (
     <div className="ai-list" onPointerLeave={hide}>
-      <ul className="ai-list__rows">
-        {items.map((item) => (
-          <li key={item.id}>
-            <a
-              className="ai-list__row"
-              href={item.href}
-              onPointerEnter={(event) => show(event, item)}
-              onPointerMove={move}
-            >
-              <span className="ai-list__title">{item.title}</span>
-              <span className="ai-list__description">{item.description}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {groups.map((group) => (
+        <ul key={group[0].id} className="ai-list__rows">
+          {group.map((item) => (
+            <li key={item.id}>
+              <a
+                className="ai-list__row"
+                href={item.href}
+                onPointerEnter={(event) => show(event, item)}
+                onPointerMove={move}
+              >
+                <span className="ai-list__name">
+                  {item.ai ? (
+                    <span className="ai-list__tag">
+                      <Sparkle />
+                      Created by AI
+                    </span>
+                  ) : null}
+                  <span className="ai-list__title">{item.title}</span>
+                </span>
+                <span className="ai-list__description">{item.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))}
       <div className="ai-list__preview" ref={previewRef} aria-hidden="true">
         {/* Starts on the first cover, so the image is never empty before a hover. */}
         <img ref={imageRef} src={items[0]?.image?.src} alt="" />

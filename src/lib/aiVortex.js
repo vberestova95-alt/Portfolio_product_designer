@@ -194,6 +194,9 @@ export function attachAiVortex(
     onSelect = () => {},
     onSurge = null,
     silk = false,
+    // How fast the swirl turns, read every frame: 1 as designed (the
+    // visitor's setting on the effects panel, user 2026-12-05).
+    getSpeed = () => 1,
   } = {},
 ) {
   if (!canvas) {
@@ -529,7 +532,7 @@ export function attachAiVortex(
   }
 
   function tick(now) {
-    const delta = Math.min(0.05, (now - last) / 1000);
+    const delta = Math.min(0.05, (now - last) / 1000) * getSpeed();
     last = now;
     // Stops quickly under the pointer, picks up again slowly once it leaves.
     pace += hovered === null ? (1 - pace) * 0.04 : (HOVER_PACE - pace) * 0.25;

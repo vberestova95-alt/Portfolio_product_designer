@@ -44,9 +44,18 @@ const CASE_STUDY_KEYS_BY_PATH = {
 // Cases that live under the AI projects page: their "more work" block lists
 // the other AI projects rather than the main selected work.
 const AI_CASE_PATHS = new Set(['/ds-plugins', '/design-cringe']);
-// Product cases from the main site the subdomain shows after the AI work
-// (user, 2026-11-11), with the Dribbble archive as a page of its own.
-const AI_SITE_PRODUCT_PATHS = ['/betboom-pass', '/betboom-gamification-hub', '/kokoc-group', '/iquoto'];
+// The subdomain's cases in order: the product work first, then the work
+// built with AI, marked as such (user, 2026-12-05), with the Dribbble archive
+// as a page of its own.
+const AI_SITE_PRODUCT_PATHS = [
+  '/betboom-pass',
+  '/betboom-gamification-hub',
+  '/cat-app',
+  '/iquoto',
+  '/kokoc-group',
+  '/yandex-turkey',
+];
+const AI_SITE_AI_PATHS = ['/design-cringe', '/ds-plugins', '/genetics-audit', '/spotless'];
 const DESIGN_CONCEPTS_PATH = '/design-concepts';
 const AI_PROJECTS_PATH = '/ai-projects';
 const LISTING_PATHS = new Set([AI_PROJECTS_PATH, AI_PORTFOLIO_PATH]);
@@ -159,9 +168,20 @@ export function App() {
     aiProjects,
     designConceptTeaser,
     designConcepts,
-    profile,
+    profile: siteProfile,
     ...caseStudies
   } = content[lang];
+  // On the AI subdomain the contacts are the main site's, without Dribbble
+  // and with email (user, 2026-12-05).
+  const profile = AI_ONLY_MODE
+    ? {
+        ...siteProfile,
+        contacts: [
+          ...siteProfile.contacts.filter((contact) => contact.label !== 'Dribbble'),
+          { label: 'Email', href: `mailto:${siteProfile.email}` },
+        ],
+      }
+    : siteProfile;
   const petInjectionTrackerCaseStudy = getPetInjectionTrackerCaseStudy(
     caseStudies.catAppCaseStudy,
     ui.pet,
@@ -169,10 +189,18 @@ export function App() {
 
   const currentBrowserPathname =
     typeof window === 'undefined' ? '/' : normalizePathname(window.location.pathname);
-  const productWork = AI_ONLY_MODE
-    ? AI_SITE_PRODUCT_PATHS.map((path) => cases.find((item) => item.href === path)).filter(Boolean)
-    : [];
-  const aiWork = [...aiProjects.items, spotlessCard, geneticsCard, ...productWork];
+  // A case's card, the AI projects' own first (Fluffy Chumb's is the v2 one).
+  const cardPool = [...aiProjects.items, spotlessCard, geneticsCard, ...cases];
+  const cardFor = (path) => cardPool.find((item) => item.href === path);
+  const productWork = AI_ONLY_MODE ? AI_SITE_PRODUCT_PATHS.map(cardFor).filter(Boolean) : [];
+  const aiWork = AI_ONLY_MODE
+    ? [
+        ...productWork,
+        ...AI_SITE_AI_PATHS.map(cardFor)
+          .filter(Boolean)
+          .map((item) => ({ ...item, ai: true })),
+      ]
+    : [...aiProjects.items, spotlessCard, geneticsCard];
   // The landing's hero shows frames from each case, found by the card's link.
   const aiCaseStudies = {
     '/ds-plugins': caseStudies.dsPluginsCaseStudy,

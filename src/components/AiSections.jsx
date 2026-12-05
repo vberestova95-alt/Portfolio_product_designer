@@ -13,6 +13,8 @@ import { WorkList } from './AiConcept.jsx';
  */
 
 // How many of the cursor's balls fill the cube to the brim.
+// How often a tap's pour drops a ball into the cube, in ms.
+const POUR_TAP_MS = 70;
 const CUP_BALLS = 40;
 
 // Squares cut from the Dribbble shots (lib/aiShotField.js lays them out).
@@ -58,7 +60,7 @@ export function AiConcepts() {
   useEffect(() => attachShotField(canvasRef.current, { photos: CONCEPT_TILES }), []);
 
   return (
-    <section className="ai-more ai-more--concepts" aria-label="UI concepts">
+    <section className="ai-more ai-more--concepts" aria-label="UI concepts" data-no-wake>
       <h2 className="ai-concepts__title">UI concepts</h2>
       <canvas className="ai-concepts__field" ref={canvasRef} aria-hidden="true" />
       <a className="ai-pill ai-concepts__link" href="/design-concepts">
@@ -82,13 +84,20 @@ export function AiCases({ items }) {
  * The photo game from the main site, opened only on request (user,
  * 2026-11-18): the cube from the top of the page with its lid off, which the
  * cursor's mercury runs into while the pointer is held over it; once it is
- * full, the game opens. A click or a key opens it at once, as on touch
+ * full, the game opens, already counting, and the mercury keeps away from it
+ * (user, 2026-11-18). A click or a key opens it at once, as on touch
  * screens, where there is no mercury to pour.
  */
 export function AiGame() {
   const [open, setOpen] = useState(false);
   const cupRef = useRef(null);
   const canvasRef = useRef(null);
+  const landRef = useRef(null);
+  const pourRef = useRef(0);
+  // A touch screen has no cursor to hold over the cube: a tap pours it full.
+  const [touch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches,
+  );
 
   useEffect(() => {
     if (open) {
@@ -99,6 +108,18 @@ export function AiGame() {
     const detach = attachAiCube(canvas, { frosted: true, open: true });
     let balls = 0;
     let timer = 0;
+    const land = () => {
+      if (balls >= CUP_BALLS) {
+        return;
+      }
+      balls += 1;
+      canvas.dispatchEvent(new CustomEvent('cube:fill', { detail: balls / CUP_BALLS }));
+      if (balls === CUP_BALLS) {
+        // A moment brim-full before the game opens.
+        timer = window.setTimeout(() => setOpen(true), 700);
+      }
+    };
+    landRef.current = land;
     setWakeSink({
       area: () => cup.getBoundingClientRect(),
       // The opening lies in the canvas's upper third.
@@ -106,21 +127,14 @@ export function AiGame() {
         const box = canvas.getBoundingClientRect();
         return { x: box.left + box.width / 2, y: box.top + box.height * 0.3, width: box.width * 0.4 };
       },
-      land: () => {
-        if (balls >= CUP_BALLS) {
-          return;
-        }
-        balls += 1;
-        canvas.dispatchEvent(new CustomEvent('cube:fill', { detail: balls / CUP_BALLS }));
-        if (balls === CUP_BALLS) {
-          // A moment brim-full before the game opens.
-          timer = window.setTimeout(() => setOpen(true), 700);
-        }
-      },
+      land,
     });
     return () => {
       setWakeSink(null);
+      landRef.current = null;
       window.clearTimeout(timer);
+      window.clearInterval(pourRef.current);
+      pourRef.current = 0;
       detach();
     };
   }, [open]);
@@ -128,22 +142,34 @@ export function AiGame() {
   return (
     <section className="ai-more ai-more--game" aria-label="A game">
       {open ? (
-        <div className="ai-game">
-          <AboutSection />
+        <div className="ai-game" data-no-wake>
+          <AboutSection playing />
         </div>
       ) : (
         <div className="ai-game__offer">
           <h2>Got a minute?</h2>
           <p>
-            A small puzzle with my film photos: turn the pieces until every picture is whole. Hold
-            the cursor over the cube and fill it with mercury to play.
+            A small puzzle with my film photos: turn the pieces until every picture is whole.{' '}
+            {touch
+              ? 'Tap the cube to fill it with mercury and play.'
+              : 'Hold the cursor over the cube and fill it with mercury to play.'}
           </p>
           <button
             type="button"
             className="ai-game__cup"
             ref={cupRef}
             aria-label="Play the photo puzzle"
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              // On a phone the tap pours the cube full, a ball at a time,
+              // and the game opens once it brims (user, 2026-12-05).
+              if (touch) {
+                if (!pourRef.current) {
+                  pourRef.current = window.setInterval(() => landRef.current?.(), POUR_TAP_MS);
+                }
+                return;
+              }
+              setOpen(true);
+            }}
           >
             <canvas className="ai-game__canvas" ref={canvasRef} aria-hidden="true" />
           </button>
