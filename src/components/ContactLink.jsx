@@ -10,7 +10,7 @@ export function ContactLink({ contact, className, onClick, children }) {
       href={contact.href}
       target={isExternal ? '_blank' : undefined}
       rel={isExternal ? 'noopener noreferrer' : undefined}
-      download={isCv ? 'Vladislava-Berestova-CV.pdf' : undefined}
+      download={isCv ? 'Vladislava-Eisele-CV.pdf' : undefined}
       onClick={onClick}
     >
       {children ?? contact.label}

@@ -5,7 +5,7 @@
  */
 export const aiPortfolio = {
   meta: {
-    title: 'AI Portfolio - Vladislava Berestova',
+    title: 'AI Portfolio - Vladislava Eisele',
     description:
       'Product designer who builds with AI agents: six products shipped from spec to code, and how the pipeline runs.',
   },

@@ -51,7 +51,7 @@ import ujinLogo from '../assets/logos/ujin.svg';
 import yandexLogo from '../assets/logos/yandex.svg';
 
 export const profile = {
-  name: 'Vladislava Berestova',
+  name: 'Vladislava Eisele',
   title: 'Product Designer',
   summary: [
     // The line break is kept on desktop (two set lines), dropped on smaller screens.
@@ -72,7 +72,7 @@ export const profile = {
   ],
   photo: {
     src: profilePhoto,
-    alt: 'Portrait of Vladislava Berestova',
+    alt: 'Portrait of Vladislava Eisele',
   },
   email: 'vberestova95@gmail.com',
   contacts: [
@@ -83,7 +83,7 @@ export const profile = {
     },
     {
       label: 'CV',
-      href: '/Vladislava-Berestova-CV.pdf',
+      href: '/Vladislava-Eisele-CV.pdf',
     },
   ],
   availability: {

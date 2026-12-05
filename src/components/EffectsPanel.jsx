@@ -20,6 +20,11 @@ function SettingsIcon() {
 const CV = CONTACTS.find((link) => link.key === 'cv');
 const MENU = CONTACTS.filter((link) => link.key !== 'cv');
 
+// Wider than the phone layout (styles: max-width 760px) the plates dock in
+// the header while the page has scrolled no further than this.
+const DOCK_MIN_WIDTH = 761;
+const DOCK_SCROLL = 24;
+
 /*
  * The floating button in the bottom corner of every page of the AI subdomain
  * (user, 2026-12-05), and the settings it opens: how much mercury the pointer
@@ -67,6 +72,72 @@ export function EffectsPanel() {
     };
   }, []);
 
+  // At the top of a page the plates stand in the header, on the line of the
+  // logo and flush with the header's right edge; once the page scrolls on
+  // they ride down to the corner (user, 2026-12-05). Not on a phone, where
+  // they are the navigation bar along the foot of the screen.
+  const [docked, setDocked] = useState(false);
+  const dockedRef = useRef(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    const wide = window.matchMedia(`(min-width: ${DOCK_MIN_WIDTH}px)`);
+    let frame = 0;
+
+    function place() {
+      frame = 0;
+      const header = document.querySelector('.ai-header, .site-topbar');
+      const logo = header?.querySelector('a');
+      const dock = Boolean(header && logo && wide.matches && window.scrollY <= DOCK_SCROLL);
+      if (dock) {
+        const box = header.getBoundingClientRect();
+        const mark = logo.getBoundingClientRect();
+        const inset = parseFloat(getComputedStyle(header).paddingRight) || 0;
+        root.style.setProperty('--fx-dock-right', `${document.documentElement.clientWidth - box.right + inset}px`);
+        root.style.setProperty('--fx-dock-y', `${mark.top + mark.height / 2 + window.scrollY}px`);
+      }
+      if (dock === dockedRef.current) {
+        return;
+      }
+      // Glide from where the plates were to where they land: the corner they
+      // keep (top right in the header, bottom right below it) stays the
+      // reference while the layout swaps underneath.
+      const before = root.getBoundingClientRect();
+      dockedRef.current = dock;
+      root.classList.toggle('fx-panel--docked', dock);
+      const after = root.getBoundingClientRect();
+      const dx = before.right - after.right;
+      const dy = dock ? before.top - after.top : before.bottom - after.bottom;
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], {
+          duration: 520,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        });
+      }
+      setOpen(null);
+      setDocked(dock);
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+
+    place();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    wide.addEventListener('change', schedule);
+    // The header comes and goes with the page (no router: a new page renders
+    // in place), and its logo settles once the fonts are in.
+    const changes = new MutationObserver(schedule);
+    changes.observe(document.body, { childList: true, subtree: true });
+    document.fonts?.ready.then(schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      wide.removeEventListener('change', schedule);
+      changes.disconnect();
+    };
+  }, []);
+
   // Closes on a click elsewhere or on Escape.
   useEffect(() => {
     if (!open) {
@@ -91,7 +162,7 @@ export function EffectsPanel() {
   }, [open]);
 
   return (
-    <div className="fx-panel" ref={rootRef}>
+    <div className={`fx-panel${docked ? ' fx-panel--docked' : ''}`} ref={rootRef}>
       {/* Two floating plates side by side, each with what it opens above it:
           the contacts first — Contacts primary, the CV secondary — then the
           effects (user, 2026-12-05). */}

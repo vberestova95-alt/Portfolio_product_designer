@@ -203,21 +203,21 @@ export const ui = {
   },
   en: {
     meta: {
-      homeTitle: 'Vladislava Berestova - Product Designer',
+      homeTitle: 'Vladislava Eisele - Product Designer',
       homeDescription:
-        'Portfolio of Vladislava Berestova, a product designer focused on complex digital systems, design systems, and product-led UX.',
-      conceptsTitle: 'Design Concepts - Vladislava Berestova',
+        'Portfolio of Vladislava Eisele, a product designer focused on complex digital systems, design systems, and product-led UX.',
+      conceptsTitle: 'Design Concepts - Vladislava Eisele',
       conceptsDescription:
         'Independent interface studies and portfolio concepts exploring art direction, visual systems, and interface craft.',
-      experienceTitle: 'Experience and Contacts - Vladislava Berestova',
+      experienceTitle: 'Experience and Contacts - Vladislava Eisele',
       experienceDescription:
-        'Product design experience of Vladislava Berestova and ways to get in touch.',
-      aiProjectsTitle: 'AI Projects - Vladislava Berestova',
+        'Product design experience of Vladislava Eisele and ways to get in touch.',
+      aiProjectsTitle: 'AI Projects - Vladislava Eisele',
       aiProjectsDescription:
         'Products I designed and built myself with AI: design system plugins for Figma, a design analyzer, and a pet care tracker.',
-      privacyTitle: 'Privacy policy - Vladislava Berestova',
+      privacyTitle: 'Privacy policy - Vladislava Eisele',
       privacyDescription: 'What data this site collects, why, and how to opt out.',
-      nameSuffix: 'Vladislava Berestova',
+      nameSuffix: 'Vladislava Eisele',
     },
     nav: {
       contactLinks: 'Contact links',
@@ -255,7 +255,7 @@ export const ui = {
       sections: [
         {
           title: 'Who is responsible',
-          paragraphs: ['Vladislava Berestova, the author of this site. For any question about your data, write to:'],
+          paragraphs: ['Vladislava Eisele, the author of this site. For any question about your data, write to:'],
           showEmail: true,
         },
         {
@@ -364,7 +364,7 @@ export const ui = {
       closeImage: 'Close image',
     },
     pet: {
-      brandName: 'Berestova Vladislava',
+      brandName: 'Eisele Vladislava',
       meta: 'Standalone case study / Pet-tech concept',
       description:
         'My cat needs insulin twice a day. Missing one matters, and a notes app is a bad place to track that, so I built the thing I wanted to exist.',
