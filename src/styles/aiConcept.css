@@ -348,6 +348,23 @@ button.ai-pill {
   letter-spacing: -0.045em;
 }
 
+/* A product case made with AI: the sparkle alone, up by the title's end. */
+.ai-list__mark {
+  display: inline-block;
+  margin-left: 0.12em;
+  vertical-align: 0.42em;
+  line-height: 0;
+  color: var(--ai-blue);
+}
+
+/* Sized with the title, its top level with the capitals. */
+.ai-list__mark svg {
+  width: 0.32em;
+  height: 0.32em;
+  min-width: 12px;
+  min-height: 12px;
+}
+
 .ai-list__description {
   font-size: 13px;
   line-height: 1.5;
