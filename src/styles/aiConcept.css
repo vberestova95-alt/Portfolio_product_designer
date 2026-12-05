@@ -838,8 +838,9 @@ button.ai-pill {
     padding: 0;
   }
 
+  /* Room between one case and the next (user, 2026-12-05). */
   .ai-more--cases .ai-list__row {
-    padding: 12px 0;
+    padding: 24px 0;
   }
 
   .ai-more--cases .ai-list__title {

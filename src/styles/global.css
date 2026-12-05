@@ -7444,9 +7444,11 @@ html.ai-site .site-topbar .nav-menu {
     padding: 0;
   }
 
+  /* A shade of the page's own cool grey (--ai-paper #e3e7e7), not a
+     neutral one (user, 2026-12-05). */
   .fx-panel--phone.fx-panel--docked .fx-panel__bar {
     border-color: transparent;
-    background: rgba(11, 12, 12, 0.08);
+    background: rgba(52, 78, 78, 0.08);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
