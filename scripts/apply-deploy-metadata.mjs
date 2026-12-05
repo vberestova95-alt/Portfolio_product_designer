@@ -103,8 +103,12 @@ async function writeCrawlerFiles(target) {
 if (target.metadata) {
   await patchIndexHtml(target)
   await writeCrawlerFiles(target)
-  // public/CNAME points the portfolio at its apex domain; it means nothing here.
-  await rm(new URL('CNAME', distDirectory), { force: true })
+  // public/CNAME points GitHub Pages at vberestova.com: kept by a target
+  // that publishes there (the AI portfolio, since 2026-12-05), dropped by any
+  // other.
+  if (target.origin !== 'https://vberestova.com') {
+    await rm(new URL('CNAME', distDirectory), { force: true })
+  }
   console.log(`apply-deploy-metadata: built for "${target.id}" (${target.origin}).`)
 } else {
   console.log(`apply-deploy-metadata: built for "${target.id}", metadata left as committed.`)

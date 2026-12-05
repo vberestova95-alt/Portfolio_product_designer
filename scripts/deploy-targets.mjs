@@ -68,27 +68,33 @@ const petInjectionTracker = {
 }
 
 /*
- * Origin is a placeholder until the subdomain is confirmed. Routes are the
- * cases the landing links to (keep in step with its cards and App.jsx) plus
- * the Dribbble archive and the privacy page its header links to; the landing
- * itself is dist-ai/index.html.
+ * The AI portfolio is the site on vberestova.com since 2026-12-05 (the
+ * previous full portfolio is archived in its own repository). Routes are the
+ * cases its list and cards open (keep in step with App.jsx), the concepts
+ * archive and the privacy page, plus the old addresses that still resolve:
+ * /ai-portfolio and /ai-projects (to the landing) and /experience. The
+ * landing itself is dist-ai/index.html.
  */
 const aiPortfolioSite = {
   id: 'ai-portfolio',
-  origin: 'https://ai.vberestova.com',
+  origin: 'https://vberestova.com',
   outDir: 'dist-ai',
   routes: [
+    'ai-portfolio',
+    'ai-projects',
     'betboom-gamification-hub',
     'betboom-pass',
     'cat-app',
     'design-concepts',
     'design-cringe',
     'ds-plugins',
+    'experience',
     'genetics-audit',
     'iquoto',
     'kokoc-group',
     'privacy',
     'spotless',
+    'yandex-turkey',
   ],
   // The privacy page is reachable but not worth indexing here.
   sitemap: [
@@ -102,6 +108,7 @@ const aiPortfolioSite = {
     'betboom-gamification-hub',
     'kokoc-group',
     'iquoto',
+    'yandex-turkey',
     'design-concepts',
   ],
   metadata: {
