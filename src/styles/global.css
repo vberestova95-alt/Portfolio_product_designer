@@ -7133,7 +7133,9 @@ html.ai-site .consent-banner {
   --fx-blue: #2550ff;
 
   position: fixed;
-  right: clamp(16px, 2vw, 28px);
+  /* In the corner as far from the side as in the header (--fx-dock-right,
+     set by the panel from the page's header). */
+  right: var(--fx-dock-right, clamp(16px, 2vw, 28px));
   /* Above the consent banner while it is open (--fx-lift, set by the panel). */
   bottom: calc(clamp(16px, 2vw, 28px) + var(--fx-lift, 0px));
   z-index: 85;
@@ -7343,6 +7345,22 @@ html.ai-site .site-topbar .nav-menu {
 
 .fx-panel__link:last-child {
   border-bottom: 0;
+}
+
+/*
+ * The header row is the plates' height (50px) and starts as far from the top
+ * of the screen as from its sides, so the docked plates and the logo share
+ * one centre line with even margins (user, 2026-12-05). Not on a phone.
+ */
+@media (min-width: 761px) {
+  html.ai-site .ai-header {
+    grid-template-rows: 50px;
+  }
+
+  /* The name's 44px box centred 25px below the bar's top edge. */
+  html.ai-site .site-topbar:not(.is-pinned) {
+    padding-top: 3px;
+  }
 }
 
 /*
