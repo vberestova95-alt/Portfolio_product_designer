@@ -160,15 +160,12 @@ export function AiGame() {
             ref={cupRef}
             aria-label="Play the photo puzzle"
             onClick={() => {
-              // On a phone the tap pours the cube full, a ball at a time,
-              // and the game opens once it brims (user, 2026-12-05).
-              if (touch) {
-                if (!pourRef.current) {
-                  pourRef.current = window.setInterval(() => landRef.current?.(), POUR_TAP_MS);
-                }
-                return;
+              // A click or a tap pours the cube full, a ball at a time, and
+              // the game opens only once it brims — on any screen (user,
+              // 2026-12-05).
+              if (!pourRef.current) {
+                pourRef.current = window.setInterval(() => landRef.current?.(), POUR_TAP_MS);
               }
-              setOpen(true);
             }}
           >
             <canvas className="ai-game__canvas" ref={canvasRef} aria-hidden="true" />

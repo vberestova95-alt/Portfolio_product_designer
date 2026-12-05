@@ -3561,8 +3561,10 @@ ol.case-bullet-list li::before {
   line-height: 1.5;
 }
 
+/* Role, year and tools stand apart at the foot of the plate, not right
+   under the text (user, 2026-12-05). */
 .case-hero__meta {
-  margin: 0;
+  margin: auto 0 0;
   font-size: clamp(17px, 1.5vw, 22px);
   line-height: 1.5;
 }
@@ -7496,6 +7498,31 @@ html.ai-site .site-topbar .nav-menu {
 
   .fx-panel__switch[aria-checked='true'] .fx-panel__knob {
     transform: translateX(12px);
+  }
+  /* On the first screen the bar stands in the header, a row under the logo
+     as wide as the page's text (EffectsPanel, user 2026-12-05). */
+  .fx-panel.fx-panel--docked {
+    top: calc(var(--fx-dock-below, 52px) + 14px);
+    left: var(--fx-dock-right, 16px);
+    right: var(--fx-dock-right, 16px);
+    bottom: auto;
+    align-items: stretch;
+  }
+
+  .fx-panel--docked .fx-panel__bar {
+    height: auto;
+    padding: 3px;
+  }
+
+  .fx-panel--docked .fx-panel__switch,
+  .fx-panel--docked .fx-panel__open {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .fx-panel--docked .fx-panel__cv {
+    padding: 0 14px;
   }
 }
 

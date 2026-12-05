@@ -56,8 +56,13 @@ export function attachScreenPager(getBlocks) {
       });
   }
 
+  // In the phone layout the page just scrolls, whatever moves it — a wheel
+  // included (a narrow window, a phone emulated on a desktop) (user,
+  // 2026-12-05).
+  const phone = window.matchMedia('(max-width: 760px)');
+
   function onWheel(event) {
-    if (event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
+    if (phone.matches || event.ctrlKey || Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
       return;
     }
     const now = performance.now();

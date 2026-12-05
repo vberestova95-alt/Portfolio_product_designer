@@ -282,7 +282,6 @@ button.ai-pill {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--ai-line);
 }
 
 @media (min-width: 1921px) {
@@ -504,9 +503,11 @@ button.ai-pill {
     font-size: 11px;
   }
 
+  /* 40px higher than the middle of the screen allows, so the cube never
+     runs into the case's title under it (user, 2026-12-05). */
   .ai-hero__shape {
     width: 50vw;
-    margin-top: -24vh;
+    margin-top: calc(-24vh - 80px);
   }
 
   .ai-hero__copy {
@@ -635,9 +636,11 @@ button.ai-pill {
   list-style: none;
 }
 
+/* The summary keeps a readable line and stands against the right edge, so
+   no empty band is left beside it (user, 2026-12-05). */
 .ai-jobs__row {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
   gap: 12px clamp(24px, 3vw, 56px);
   padding: clamp(22px, 2.4vw, 34px) 0;
   border-bottom: 1px solid var(--ai-line);
@@ -663,7 +666,6 @@ button.ai-pill {
 }
 
 .ai-jobs__what {
-  max-width: 68ch;
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
@@ -717,14 +719,10 @@ button.ai-pill {
   transform: translateX(-50%);
 }
 
-/* Cases: the list the switch shows, under its own heading, with no rule
-   between the heading and the first case (user, 2026-12-05). */
+/* Cases: the list the switch shows, under its own heading. No list has a
+   rule above its first case (user, 2026-12-05). */
 .ai-more--cases .ai-list {
   padding: 0;
-}
-
-.ai-more--cases .ai-list__rows:first-child {
-  border-top: 0;
 }
 
 /* The game: an offer first, the black card from the main site once asked for. */
@@ -759,6 +757,10 @@ button.ai-pill {
 /* The open cube the game is poured from, in place of a button. */
 .ai-game__cup {
   display: block;
+  /* No grey flash over the cube on a tap (user, 2026-12-05). */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
   width: clamp(200px, 22vw, 300px);
   aspect-ratio: 1;
   padding: 0;

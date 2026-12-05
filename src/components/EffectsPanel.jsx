@@ -21,9 +21,11 @@ const CV = CONTACTS.find((link) => link.key === 'cv');
 const MENU = CONTACTS.filter((link) => link.key !== 'cv');
 
 // Wider than the phone layout (styles: max-width 760px) the plates dock in
-// the header while the page has scrolled no further than this.
+// the header while the page has scrolled no further than this. On a phone
+// they dock under the logo until this share of the first screen has gone by.
 const DOCK_MIN_WIDTH = 761;
 const DOCK_SCROLL = 24;
+const DOCK_PHONE_SCREEN = 0.5;
 
 /*
  * The floating button in the bottom corner of every page of the AI subdomain
@@ -74,8 +76,9 @@ export function EffectsPanel() {
 
   // At the top of a page the plates stand in the header, on the line of the
   // logo and flush with the header's right edge; once the page scrolls on
-  // they ride down to the corner (user, 2026-12-05). Not on a phone, where
-  // they are the navigation bar along the foot of the screen.
+  // they ride down to the corner (user, 2026-12-05). On a phone they stand
+  // in a row under the logo on the first screen and are the navigation bar
+  // along the foot of the screen after it (user, 2026-12-05).
   const [docked, setDocked] = useState(false);
   const dockedRef = useRef(false);
   useEffect(() => {
@@ -87,13 +90,20 @@ export function EffectsPanel() {
       frame = 0;
       const header = document.querySelector('.ai-header, .site-topbar');
       const logo = header?.querySelector('a');
-      const dock = Boolean(header && logo && wide.matches && window.scrollY <= DOCK_SCROLL);
+      // On a phone the page scrolls freely, so the plates keep to the header
+      // for the whole first screen, not just its very top (user, 2026-12-05).
+      const limit = wide.matches ? DOCK_SCROLL : window.innerHeight * DOCK_PHONE_SCREEN;
+      // A case page's header has no room under the logo on a phone: the
+      // plates would cover the title, so there they stay at the foot.
+      const roomy = wide.matches || header?.classList.contains('ai-header');
+      const dock = Boolean(header && logo && roomy && window.scrollY <= limit);
       if (dock) {
         const box = header.getBoundingClientRect();
         const mark = logo.getBoundingClientRect();
         const inset = parseFloat(getComputedStyle(header).paddingRight) || 0;
         root.style.setProperty('--fx-dock-right', `${document.documentElement.clientWidth - box.right + inset}px`);
         root.style.setProperty('--fx-dock-y', `${mark.top + mark.height / 2 + window.scrollY}px`);
+        root.style.setProperty('--fx-dock-below', `${mark.bottom + window.scrollY}px`);
       }
       if (dock === dockedRef.current) {
         return;
