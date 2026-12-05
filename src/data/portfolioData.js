@@ -11,11 +11,10 @@ import kokocMainDesktop from '../assets/cases/kokoc-main-desktop.png';
 import fluffyChumbV2Cover from '../assets/cases/fluffy-chumb-v2-cover.webp';
 import fluffyChumbHomeCover from '../assets/cases/fluffy-chumb-home-cover.webp';
 import dsPluginsCard from '../assets/cases/ds-plugins-card.webp';
-// The v2 redesign's result, cut to its panel with no frame round it (user, 2026-12-05).
-import designCringeCard from '../assets/cases/design-cringe-v2-card.webp';
-import designCringeLandingShot from '../assets/cases/design-cringe-landing.jpg';
-import designCringeMobileShot from '../assets/cases/design-cringe-mobile-clean.jpg';
-import designCringeScoreShot from '../assets/cases/design-cringe-score.jpg';
+import designCringeCard from '../assets/cases/design-cringe/cover.webp';
+import designCringeLandingShot from '../assets/cases/design-cringe/01-glavnaya-fioletovaya.webp';
+import designCringeMobileShot from '../assets/cases/design-cringe/09-oshibka-peregrelsya.webp';
+import designCringeScoreShot from '../assets/cases/design-cringe/04-rezultat-uzhas.webp';
 import yandexCoverR16 from '../assets/cases/yandex-cover-r16.webp';
 import conceptBeauty from '../assets/concepts/beauty-commerce.png';
 import conceptEdtechTutorMarketplace from '../assets/concepts/edtech-tutor-marketplace.png';
@@ -323,17 +322,17 @@ export const aiProjects = {
       title: 'Design Cringe-meter',
       category: 'Web Tool / Design Review',
       description:
-        'Paste a link, get a cringe percentage and a list of exactly what is wrong — measured on the rendered page by 29 rules.',
+        'Paste a link, get a cringe percentage and a list of exactly what is wrong — measured on the rendered page by 29 rules, with a felt character for every level.',
       metrics: ['29 rules', 'Live'],
       surface: 'lavender',
       image: {
         src: designCringeCard,
-        alt: 'Cringe-meter result: 90% cringe, a spiky red character and the five-zone ruler',
+        alt: 'Two cringe-meter screens: the purple home with a felt character and a 90% result',
       },
       shots: [
-        { src: designCringeLandingShot, ratio: '16 / 10' },
-        { src: designCringeScoreShot, ratio: '16 / 10' },
-        { src: designCringeMobileShot, ratio: '780 / 1688' },
+        { src: designCringeLandingShot, ratio: '375 / 812' },
+        { src: designCringeScoreShot, ratio: '375 / 812' },
+        { src: designCringeMobileShot, ratio: '375 / 812' },
       ],
       href: '/design-cringe',
     },
