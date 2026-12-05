@@ -1,5 +1,5 @@
 /*
- * Pre-deploy check for vberestova.com (BACKLOG п. 9).
+ * Pre-deploy check for vseisele.site (BACKLOG п. 9).
  *
  * Plain Node + the `playwright` library (no @playwright/test in the project).
  *

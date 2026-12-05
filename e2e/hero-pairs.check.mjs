@@ -9,7 +9,7 @@
  * Env:
  *   BASE=http://localhost:4173       EN build
  *   RU_BASE=http://localhost:4174    optional: throwaway build with RU_ENABLED=true
- *   PROD=https://vberestova.com      optional: compares 1440/1024/768/641 with the live site
+ *   PROD=https://vseisele.site       optional: compares 1440/1024/768/641 with the live site
  *   ONLY=chromium-en,webkit-en,chromium-ru,webkit-ru,regress    default: all there is
  *   SHOTS=<dir>
  *

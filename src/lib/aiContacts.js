@@ -1,6 +1,6 @@
 /*
  * The ways to reach me on the AI subdomain, the same as the main site's
- * (vberestova.com: the CV, LinkedIn and email), and the privacy page, which
+ * (vseisele.site: the CV, LinkedIn and email), and the privacy page, which
  * the one-screen home has no footer to carry. No Dribbble (user,
  * 2026-12-05). Shown in the header, and on a phone in the bottom bar's menu
  * (components/EffectsPanel).
