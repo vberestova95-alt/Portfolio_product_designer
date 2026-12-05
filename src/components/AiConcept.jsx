@@ -117,26 +117,46 @@ function Sparkle({ size = 12 }) {
  * with AI (`ai` on the item) follows the product work a step apart, each
  * with a small tag over its title (user, 2026-12-05).
  */
-export function WorkList({ items }) {
-  const previewRef = useRef(null);
-  const imageRef = useRef(null);
+// The figures a case leads with: its hero numbers, less the ones it cannot
+// show (NDA).
+function caseMetrics(caseStudy) {
+  return (caseStudy?.hero?.stats ?? []).filter((stat) => stat.value && stat.value !== 'NDA').slice(0, 3);
+}
 
-  function move(event) {
-    const preview = previewRef.current;
-    if (!preview) {
-      return;
-    }
-    const box = preview.parentElement.getBoundingClientRect();
-    preview.style.transform = `translate(${event.clientX - box.left}px, ${event.clientY - box.top}px)`;
-  }
+// How many of a case's screens fan out beside the list, and how far apart.
+const PREVIEW_COUNT = 3;
+
+/*
+ * The cases as a list. Each row gives the case's figures, set like the
+ * experience summaries, or its pitch where it has none; pointed at, a few of
+ * its screens fan out to the right of the list, a small step apart (user,
+ * 2026-12-05).
+ */
+export function WorkList({ items, caseStudies = {} }) {
+  const listRef = useRef(null);
+  const previewRef = useRef(null);
 
   function show(event, item) {
-    if (!previewRef.current || !item.image?.src) {
+    const preview = previewRef.current;
+    const frames = projectFrames(item, caseStudies[item.href], PREVIEW_COUNT);
+    if (!preview || !frames.length) {
       return;
     }
-    imageRef.current.src = item.image.src;
-    previewRef.current.classList.add('is-on');
-    move(event);
+    const list = listRef.current.getBoundingClientRect();
+    const row = event.currentTarget.getBoundingClientRect();
+    preview.style.setProperty('--y', `${row.top + row.height / 2 - list.top}px`);
+    [...preview.children].forEach((image, index) => {
+      if (frames[index]) {
+        image.src = frames[index];
+        image.hidden = false;
+      } else {
+        image.hidden = true;
+      }
+    });
+    preview.classList.remove('is-on');
+    // Restarts the fan for the new case.
+    void preview.offsetWidth;
+    preview.classList.add('is-on');
   }
 
   function hide() {
@@ -148,43 +168,56 @@ export function WorkList({ items }) {
   );
 
   return (
-    <div className="ai-list" onPointerLeave={hide}>
+    <div className="ai-list" ref={listRef} onPointerLeave={hide}>
       {groups.map((group) => (
         <ul key={group[0].id} className="ai-list__rows">
-          {group.map((item) => (
-            <li key={item.id}>
-              <a
-                className="ai-list__row"
-                href={item.href}
-                onPointerEnter={(event) => show(event, item)}
-                onPointerMove={move}
-              >
-                <span className="ai-list__name">
-                  {item.ai ? (
-                    <span className="ai-list__tag">
-                      <Sparkle />
-                      Created by AI
-                    </span>
-                  ) : null}
-                  <span className="ai-list__title">
-                    {item.title}
-                    {item.aiMark ? (
-                      <span className="ai-list__mark" title="Made with AI">
-                        <Sparkle size={16} />
-                        <span className="visually-hidden">, made with AI</span>
+          {group.map((item) => {
+            const metrics = caseMetrics(caseStudies[item.href]);
+            return (
+              <li key={item.id}>
+                <a
+                  className="ai-list__row"
+                  href={item.href}
+                  onPointerEnter={(event) => show(event, item)}
+                >
+                  <span className="ai-list__name">
+                    {item.ai ? (
+                      <span className="ai-list__tag">
+                        <Sparkle />
+                        Created by AI
                       </span>
                     ) : null}
+                    <span className="ai-list__title">
+                      {item.title}
+                      {item.aiMark ? (
+                        <span className="ai-list__mark" title="Made with AI">
+                          <Sparkle size={16} />
+                          <span className="visually-hidden">, made with AI</span>
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-                <span className="ai-list__description">{item.description}</span>
-              </a>
-            </li>
-          ))}
+                  {metrics.length ? (
+                    <span className="ai-list__metrics">
+                      {metrics.map((stat) => (
+                        <span key={stat.label} className="ai-list__metric">
+                          <b>{stat.value}</b> {stat.label}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="ai-list__metrics">{item.description}</span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       ))}
       <div className="ai-list__preview" ref={previewRef} aria-hidden="true">
-        {/* Starts on the first cover, so the image is never empty before a hover. */}
-        <img ref={imageRef} src={items[0]?.image?.src} alt="" />
+        {Array.from({ length: PREVIEW_COUNT }, (_, index) => (
+          <img key={index} alt="" style={{ '--i': index }} hidden />
+        ))}
       </div>
     </div>
   );

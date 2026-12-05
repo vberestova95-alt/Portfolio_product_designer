@@ -209,7 +209,7 @@ export function AiLandingConcept({
         <h1 className="visually-hidden">{hero.title}</h1>
 
         {view === 'list' ? (
-          <WorkList items={projects} />
+          <WorkList items={projects} caseStudies={caseStudies} />
         ) : (
           <div className="ai-hero__center">
             <CubeShape
@@ -286,7 +286,7 @@ export function AiLandingConcept({
         <>
           <AiExperience experiences={more.experiences} />
           <AiConcepts />
-          {view === 'list' ? null : <AiCases items={projects} />}
+          {view === 'list' ? null : <AiCases items={projects} caseStudies={caseStudies} />}
           <AiGame />
         </>
       ) : null}

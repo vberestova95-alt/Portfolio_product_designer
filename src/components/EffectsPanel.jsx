@@ -22,7 +22,8 @@ const MENU = CONTACTS.filter((link) => link.key !== 'cv');
 
 // Wider than the phone layout (styles: max-width 760px) the plates dock in
 // the header while the page has scrolled no further than this. On a phone
-// they dock under the logo until this share of the first screen has gone by.
+// the burger stays beside the logo until this share of the first screen has
+// gone by.
 const DOCK_MIN_WIDTH = 761;
 const DOCK_SCROLL = 24;
 const DOCK_PHONE_SCREEN = 0.5;
@@ -76,10 +77,13 @@ export function EffectsPanel() {
 
   // At the top of a page the plates stand in the header, on the line of the
   // logo and flush with the header's right edge; once the page scrolls on
-  // they ride down to the corner (user, 2026-12-05). On a phone they stand
-  // in a row under the logo on the first screen and are the navigation bar
-  // along the foot of the screen after it (user, 2026-12-05).
+  // they ride down to the corner (user, 2026-12-05). On a phone the burger
+  // button does the same: beside the logo on the first screen, in the
+  // bottom corner after it (user, 2026-12-05).
   const [docked, setDocked] = useState(false);
+  const [phone, setPhone] = useState(
+    () => typeof window !== 'undefined' && !window.matchMedia(`(min-width: ${DOCK_MIN_WIDTH}px)`).matches,
+  );
   const dockedRef = useRef(false);
   useEffect(() => {
     const root = rootRef.current;
@@ -93,17 +97,13 @@ export function EffectsPanel() {
       // On a phone the page scrolls freely, so the plates keep to the header
       // for the whole first screen, not just its very top (user, 2026-12-05).
       const limit = wide.matches ? DOCK_SCROLL : window.innerHeight * DOCK_PHONE_SCREEN;
-      // A case page's header has no room under the logo on a phone: the
-      // plates would cover the title, so there they stay at the foot.
-      const roomy = wide.matches || header?.classList.contains('ai-header');
-      const dock = Boolean(header && logo && roomy && window.scrollY <= limit);
+      const dock = Boolean(header && logo && window.scrollY <= limit);
       if (dock) {
         const box = header.getBoundingClientRect();
         const mark = logo.getBoundingClientRect();
         const inset = parseFloat(getComputedStyle(header).paddingRight) || 0;
         root.style.setProperty('--fx-dock-right', `${document.documentElement.clientWidth - box.right + inset}px`);
         root.style.setProperty('--fx-dock-y', `${mark.top + mark.height / 2 + window.scrollY}px`);
-        root.style.setProperty('--fx-dock-below', `${mark.bottom + window.scrollY}px`);
       }
       if (dock === dockedRef.current) {
         return;
@@ -126,6 +126,11 @@ export function EffectsPanel() {
       setOpen(null);
       setDocked(dock);
     }
+    const onWidth = () => {
+      setOpen(null);
+      setPhone(!wide.matches);
+      schedule();
+    };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(place);
     };
@@ -133,7 +138,7 @@ export function EffectsPanel() {
     place();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    wide.addEventListener('change', schedule);
+    wide.addEventListener('change', onWidth);
     // The header comes and goes with the page (no router: a new page renders
     // in place), and its logo settles once the fonts are in.
     const changes = new MutationObserver(schedule);
@@ -143,7 +148,7 @@ export function EffectsPanel() {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-      wide.removeEventListener('change', schedule);
+      wide.removeEventListener('change', onWidth);
       changes.disconnect();
     };
   }, []);
@@ -170,6 +175,97 @@ export function EffectsPanel() {
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  const switchButton = (
+    <button
+      type="button"
+      className="fx-panel__switch"
+      role="switch"
+      aria-checked={effects.on}
+      onClick={() => setEffects({ on: !effects.on })}
+    >
+      <span className="fx-panel__track" aria-hidden="true">
+        <span className="fx-panel__knob" />
+      </span>
+      Effects
+    </button>
+  );
+
+  const settingsRows = (
+    <>
+      <label className="fx-panel__row">
+        <span className="fx-panel__label">
+          Mercury
+          <span className="fx-panel__value">
+            {effects.on ? (effects.mercury === 0 ? 'Off' : `${Math.round(effects.mercury * 100)}%`) : 'Off'}
+          </span>
+        </span>
+        <input
+          type="range"
+          min="0"
+          max={MERCURY_MAX}
+          step="0.05"
+          value={effects.mercury}
+          disabled={!effects.on}
+          onChange={(event) => setEffects({ mercury: Number(event.target.value) })}
+        />
+      </label>
+
+      <label className="fx-panel__row">
+        <span className="fx-panel__label">
+          Carousel speed
+          <span className="fx-panel__value">{effects.on ? `×${effects.spin.toFixed(1)}` : 'Off'}</span>
+        </span>
+        <input
+          type="range"
+          min={SPIN_MIN}
+          max={SPIN_MAX}
+          step="0.1"
+          value={effects.spin}
+          disabled={!effects.on}
+          onChange={(event) => setEffects({ spin: Number(event.target.value) })}
+        />
+      </label>
+    </>
+  );
+
+  // On a phone the contacts and the settings fold under one burger button
+  // (user, 2026-12-05): its sheet holds the links, the CV, the effects switch
+  // and their settings.
+  if (phone) {
+    return (
+      <div className={`fx-panel fx-panel--phone${docked ? ' fx-panel--docked' : ''}`} ref={rootRef}>
+        {open === 'burger' ? (
+          <div className="fx-panel__sheet fx-panel__burger-sheet" id={`${panelId}-burger`}>
+            <nav className="fx-panel__menu" aria-label="Contacts">
+              {CONTACTS.map((link) => (
+                <ContactLink key={link.key} contact={link} className="fx-panel__link" onClick={() => setOpen(null)}>
+                  {link.label}
+                  <span aria-hidden="true">→</span>
+                </ContactLink>
+              ))}
+            </nav>
+            <div className="fx-panel__effects" role="group" aria-label="Effects">
+              {switchButton}
+              {settingsRows}
+            </div>
+          </div>
+        ) : null}
+        <div className="fx-panel__bar">
+          <button
+            type="button"
+            className="fx-panel__burger"
+            aria-label={open === 'burger' ? 'Close the menu' : 'Menu'}
+            aria-expanded={open === 'burger'}
+            aria-controls={open === 'burger' ? `${panelId}-burger` : undefined}
+            onClick={() => toggle('burger')}
+          >
+            <span className="fx-panel__burger-lines" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`fx-panel${docked ? ' fx-panel--docked' : ''}`} ref={rootRef}>
@@ -211,55 +307,12 @@ export function EffectsPanel() {
       <div className="fx-panel__group">
         {open === 'settings' ? (
           <div className="fx-panel__sheet" id={panelId} role="group" aria-label="Effects">
-            <label className="fx-panel__row">
-              <span className="fx-panel__label">
-                Mercury
-                <span className="fx-panel__value">
-                  {effects.on ? (effects.mercury === 0 ? 'Off' : `${Math.round(effects.mercury * 100)}%`) : 'Off'}
-                </span>
-              </span>
-              <input
-                type="range"
-                min="0"
-                max={MERCURY_MAX}
-                step="0.05"
-                value={effects.mercury}
-                disabled={!effects.on}
-                onChange={(event) => setEffects({ mercury: Number(event.target.value) })}
-              />
-            </label>
-
-            <label className="fx-panel__row">
-              <span className="fx-panel__label">
-                Carousel speed
-                <span className="fx-panel__value">{effects.on ? `×${effects.spin.toFixed(1)}` : 'Off'}</span>
-              </span>
-              <input
-                type="range"
-                min={SPIN_MIN}
-                max={SPIN_MAX}
-                step="0.1"
-                value={effects.spin}
-                disabled={!effects.on}
-                onChange={(event) => setEffects({ spin: Number(event.target.value) })}
-              />
-            </label>
+            {settingsRows}
           </div>
         ) : null}
 
         <div className="fx-panel__bar">
-          <button
-            type="button"
-            className="fx-panel__switch"
-            role="switch"
-            aria-checked={effects.on}
-            onClick={() => setEffects({ on: !effects.on })}
-          >
-            <span className="fx-panel__track" aria-hidden="true">
-              <span className="fx-panel__knob" />
-            </span>
-            Effects
-          </button>
+          {switchButton}
           <button
             type="button"
             className="fx-panel__open"

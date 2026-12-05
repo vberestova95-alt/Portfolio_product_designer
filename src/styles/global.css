@@ -7403,76 +7403,127 @@ html.ai-site .site-topbar .nav-menu {
 }
 
 /*
- * On a phone the bar is the navigation bar: across the foot of the screen,
- * three even buttons — the effects, their settings and the menu that the
- * header gives up (user, 2026-12-05).
+ * On a phone everything folds under one burger button (user, 2026-12-05):
+ * beside the logo on the first screen (fx-panel--docked), in the bottom
+ * corner after it. Its sheet holds the contacts, the CV, the effects switch
+ * and their settings.
  */
+.fx-panel__burger,
+.fx-panel__effects {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .fx-panel {
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--fx-lift, 0px));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--fx-lift, 0px));
   }
 
-  /* On a phone a sheet spans the whole width above both plates. */
-  .fx-panel__group {
-    position: static;
-  }
-
-  .fx-panel__group > .fx-panel__sheet {
-    left: 0;
-    width: auto;
-  }
-
-  /* Low enough to leave the phone's screen to the page: 36px buttons, and
-     Contacts takes the room it needs beside the shorter CV. */
   .fx-panel__bar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 3px;
     padding: 3px;
   }
 
-  .fx-panel__bar--contacts {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .fx-panel__burger {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fx-ink);
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .fx-panel__switch,
-  .fx-panel__open {
-    justify-content: center;
-    min-height: 36px;
-    gap: 6px;
-    padding: 0 10px;
-    font-size: 13px;
-    white-space: nowrap;
+  .fx-panel__burger:focus-visible {
+    outline: 2px solid var(--fx-blue);
+    outline-offset: 2px;
   }
 
-  .fx-panel__cv {
-    padding: 0 14px;
-  }
-
-  .fx-panel__icon {
+  /* Three lines; they cross into a close mark while the sheet is open. */
+  .fx-panel__burger-lines,
+  .fx-panel__burger-lines::before,
+  .fx-panel__burger-lines::after {
     display: block;
+    width: 16px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 0.25s ease, background-color 0.2s ease;
   }
 
-  .fx-panel__text {
-    display: none;
+  .fx-panel__burger-lines {
+    position: relative;
   }
 
-  .fx-panel__switch {
-    padding-left: 6px;
+  .fx-panel__burger-lines::before,
+  .fx-panel__burger-lines::after {
+    content: '';
+    position: absolute;
+    left: 0;
   }
 
-  .fx-panel__sheet {
+  .fx-panel__burger-lines::before {
+    transform: translateY(-5px);
+  }
+
+  .fx-panel__burger-lines::after {
+    transform: translateY(5px);
+  }
+
+  .fx-panel__burger[aria-expanded='true'] .fx-panel__burger-lines {
+    background: transparent;
+  }
+
+  .fx-panel__burger[aria-expanded='true'] .fx-panel__burger-lines::before {
+    transform: rotate(45deg);
+  }
+
+  .fx-panel__burger[aria-expanded='true'] .fx-panel__burger-lines::after {
+    transform: rotate(-45deg);
+  }
+
+  /* The sheet opens above the button in the corner, below it in the header. */
+  .fx-panel__burger-sheet {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    display: grid;
+    gap: 6px;
+    width: min(320px, calc(100vw - 24px));
+    padding: 6px 16px 16px;
+  }
+
+  .fx-panel--docked .fx-panel__burger-sheet {
+    top: calc(100% + 10px);
+    bottom: auto;
+  }
+
+  .fx-panel__burger-sheet .fx-panel__menu {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .fx-panel__effects {
+    display: grid;
     gap: 14px;
-    padding: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(11, 12, 12, 0.1);
   }
 
-  .fx-panel__menu {
-    padding: 2px 16px;
+  .fx-panel__effects .fx-panel__switch {
+    justify-self: start;
+    min-height: 36px;
+    padding: 0;
+    gap: 10px;
+    font-size: 15px;
+    background: none;
   }
 
   .fx-panel__link {
@@ -7480,49 +7531,17 @@ html.ai-site .site-topbar .nav-menu {
     font-size: 15px;
   }
 
-  .fx-panel__switch {
-    padding-left: 10px;
-  }
-
-  .fx-panel__track {
-    width: 30px;
-    height: 18px;
-  }
-
-  .fx-panel__knob {
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-  }
-
-  .fx-panel__switch[aria-checked='true'] .fx-panel__knob {
-    transform: translateX(12px);
-  }
-  /* On the first screen the bar stands in the header, a row under the logo
-     as wide as the page's text (EffectsPanel, user 2026-12-05). */
+  /* Beside the logo: its middle on the logo's line, its edge on the
+     header's right edge. */
   .fx-panel.fx-panel--docked {
-    top: calc(var(--fx-dock-below, 52px) + 14px);
-    left: var(--fx-dock-right, 16px);
+    top: calc(var(--fx-dock-y, 38px) - 23px);
     right: var(--fx-dock-right, 16px);
     bottom: auto;
-    align-items: stretch;
   }
 
   .fx-panel--docked .fx-panel__bar {
     height: auto;
     padding: 3px;
-  }
-
-  .fx-panel--docked .fx-panel__switch,
-  .fx-panel--docked .fx-panel__open {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-
-  .fx-panel--docked .fx-panel__cv {
-    padding: 0 14px;
   }
 }
 

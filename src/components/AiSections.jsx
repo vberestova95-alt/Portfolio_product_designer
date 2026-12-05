@@ -71,11 +71,11 @@ export function AiConcepts() {
 }
 
 // Every case, as the list the switch shows.
-export function AiCases({ items }) {
+export function AiCases({ items, caseStudies }) {
   return (
     <section className="ai-more ai-more--cases" aria-label="Cases">
       <SectionTitle title="Cases" />
-      <WorkList items={items} />
+      <WorkList items={items} caseStudies={caseStudies} />
     </section>
   );
 }

@@ -288,6 +288,12 @@ button.ai-pill {
   .ai-list__rows {
     max-width: 1360px;
   }
+
+  /* The screens follow the capped list rather than the screen's edge. */
+  .ai-list .ai-list__preview {
+    right: auto;
+    left: calc(var(--ai-gutter) + 1360px + 48px);
+  }
 }
 
 .ai-list__row {
@@ -375,10 +381,17 @@ button.ai-pill {
   min-height: 12px;
 }
 
-.ai-list__description {
-  font-size: clamp(13px, 0.35vw + 9px, 16px);
-  line-height: 1.5;
-  color: var(--ai-mute);
+/* The case's figures (or its pitch), set like the experience summaries. */
+.ai-list__metrics {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ai-ink);
+}
+
+.ai-list__metric b {
+  font-weight: 700;
 }
 
 @media (hover: hover) {
@@ -392,27 +405,59 @@ button.ai-pill {
   }
 }
 
+/*
+ * A few of the case's screens, fanned out to the right of the list beside
+ * the row pointed at, each a small step on from the last (user, 2026-12-05).
+ * The rows leave the room for them (--ai-preview-room).
+ */
+.ai-list {
+  --ai-preview-w: clamp(200px, 17vw, 300px);
+  --ai-preview-step: 18px;
+}
+
+@media (hover: hover) and (min-width: 1101px) {
+  .ai-list__rows {
+    width: calc(100% - var(--ai-preview-w) - var(--ai-preview-step) * 2 - 48px);
+  }
+}
+
 .ai-list__preview {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--y, 50%);
+  right: calc(var(--ai-gutter) + var(--ai-preview-step) * 2);
   z-index: 3;
-  width: clamp(200px, 20vw, 300px);
+  width: var(--ai-preview-w);
+  aspect-ratio: 4 / 3;
   pointer-events: none;
 }
 
 .ai-list__preview img {
-  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: calc(3 - var(--i));
   width: 100%;
+  height: 100%;
   border-radius: 12px;
+  object-fit: cover;
+  object-position: top;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(13, 17, 23, 0.16);
   opacity: 0;
-  transform: translate(24px, -50%) scale(0.92);
-  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translate(0, -50%) scale(0.94);
+  transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ai-list__preview.is-on img {
   opacity: 1;
-  transform: translate(24px, -50%) scale(1);
+  transform: translate(calc(var(--i) * var(--ai-preview-step)), calc(-50% + var(--i) * var(--ai-preview-step)))
+    scale(1);
+  transition-delay: calc(var(--i) * 70ms);
+}
+
+@media (max-width: 1100px) {
+  .ai-list__preview {
+    display: none;
+  }
 }
 
 @media (hover: none) {
@@ -575,8 +620,10 @@ button.ai-pill {
     font-size: 30px;
   }
 
-  .ai-list__description {
-    font-size: 12px;
+  .ai-list__metrics {
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.5;
   }
 }
 
