@@ -11,7 +11,8 @@ import kokocMainDesktop from '../assets/cases/kokoc-main-desktop.png';
 import fluffyChumbV2Cover from '../assets/cases/fluffy-chumb-v2-cover.webp';
 import fluffyChumbHomeCover from '../assets/cases/fluffy-chumb-home-cover.webp';
 import dsPluginsCard from '../assets/cases/ds-plugins-card.webp';
-import designCringeCard from '../assets/cases/design-cringe-card.webp';
+// The v2 redesign's result, cut to its panel with no frame round it (user, 2026-12-05).
+import designCringeCard from '../assets/cases/design-cringe-v2-card.webp';
 import designCringeLandingShot from '../assets/cases/design-cringe-landing.jpg';
 import designCringeMobileShot from '../assets/cases/design-cringe-mobile-clean.jpg';
 import designCringeScoreShot from '../assets/cases/design-cringe-score.jpg';
@@ -327,7 +328,7 @@ export const aiProjects = {
       surface: 'lavender',
       image: {
         src: designCringeCard,
-        alt: 'Cringe-meter result with a 73% score',
+        alt: 'Cringe-meter result: 90% cringe, a spiky red character and the five-zone ruler',
       },
       shots: [
         { src: designCringeLandingShot, ratio: '16 / 10' },

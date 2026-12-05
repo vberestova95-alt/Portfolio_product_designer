@@ -5,8 +5,7 @@ import catInjections from '../assets/cases/fluffy-chumb/features/injection-map.w
 import catHistory from '../assets/cases/fluffy-chumb/features/history.webp';
 import catBuilder from '../assets/cases/fluffy-chumb/features/builder.webp';
 import catTiles from '../assets/cases/fluffy-chumb/brand/07-tool-tiles.webp';
-import cringeScore from '../assets/cases/design-cringe-score.jpg';
-import cringeCategories from '../assets/cases/design-cringe-categories.jpg';
+import cringeCard from '../assets/cases/design-cringe-v2-card.webp';
 import spotlessBrush from '../assets/cases/spotless-brush.webp';
 import spotlessUpload from '../assets/cases/spotless-upload.webp';
 import geneticsContrast from '../assets/cases/genetics/genetics-audit-contrast.webp';
@@ -39,9 +38,9 @@ export const aiLandingDetails = {
     { src: catBuilder, crop: [88, 520, 680] },
   ],
   '/design-cringe': [
-    { src: cringeScore, crop: [300, 0, 300] },
-    { src: cringeCategories, crop: [350, 20, 380] },
-    { src: cringeCategories, crop: [1180, 20, 380] },
+    { src: cringeCard, crop: [250, 300, 460] },
+    { src: cringeCard, crop: [170, 660, 420] },
+    { src: cringeCard, crop: [600, 980, 330] },
   ],
   '/spotless': [
     { src: spotlessBrush, crop: [1360, 33, 360] },

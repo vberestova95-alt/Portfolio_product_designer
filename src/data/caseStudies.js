@@ -3,7 +3,7 @@ import dsPluginsChangelog from '../assets/cases/ds-plugins-changelog.webp';
 import dsPluginsManager from '../assets/cases/ds-plugins-manager.webp';
 import dsPluginsManagerBatch from '../assets/cases/ds-plugins-manager-batch.webp';
 import dsPluginsFoundation from '../assets/cases/ds-plugins-foundation.webp';
-import designCringeScore from '../assets/cases/design-cringe-score.jpg';
+import designCringeCard from '../assets/cases/design-cringe-v2-card.webp';
 import designCringeLanding from '../assets/cases/design-cringe-landing.jpg';
 import designCringeCategories from '../assets/cases/design-cringe-categories.jpg';
 import designCringeIssues from '../assets/cases/design-cringe-issues.jpg';
@@ -2503,8 +2503,8 @@ export const designCringeCaseStudy = {
       'Paste a link, get a cringe percentage and a list of exactly what is wrong. A design review tool that measures the rendered page instead of guessing, built and shipped in a week.',
     meta: 'Side project / Design tooling',
     image: {
-      src: designCringeScore,
-      alt: 'Cringe-meter result: 73% for an overloaded e-commerce site',
+      src: designCringeCard,
+      alt: 'Cringe-meter result: 90% cringe, a spiky red character and the five-zone ruler',
     },
     stats: [
       { value: '29', label: 'rules across 9 categories' },
