@@ -196,7 +196,14 @@ export function App() {
   // A case's card, the AI projects' own first (Fluffy Chumb's is the v2 one).
   const cardPool = [...aiProjects.items, spotlessCard, geneticsCard, ...cases];
   const cardFor = (path) => cardPool.find((item) => item.href === path);
-  const productWork = AI_ONLY_MODE ? AI_SITE_PRODUCT_PATHS.map(cardFor).filter(Boolean) : [];
+  // Fluffy Chumb is product work made with AI: marked by the sparkle alone,
+  // without the "Created by AI" line (user, 2026-12-05).
+  const AI_MADE_PRODUCT_PATHS = new Set(['/cat-app']);
+  const productWork = AI_ONLY_MODE
+    ? AI_SITE_PRODUCT_PATHS.map(cardFor)
+        .filter(Boolean)
+        .map((item) => (AI_MADE_PRODUCT_PATHS.has(item.href) ? { ...item, aiMark: true } : item))
+    : [];
   const aiWork = AI_ONLY_MODE
     ? [
         ...productWork,
