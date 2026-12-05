@@ -7427,15 +7427,29 @@ html.ai-site .site-topbar .nav-menu {
     position: relative;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: var(--fx-ink);
-    color: #fff;
+    background: transparent;
+    color: var(--fx-ink);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* In the corner the button is frosted glass, like the plates on a wider
+     screen; in the header, a plain grey circle (user, 2026-12-05). */
+  .fx-panel--phone .fx-panel__bar {
+    padding: 0;
+  }
+
+  .fx-panel--phone.fx-panel--docked .fx-panel__bar {
+    border-color: transparent;
+    background: rgba(11, 12, 12, 0.08);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .fx-panel__burger:focus-visible {
@@ -7541,7 +7555,6 @@ html.ai-site .site-topbar .nav-menu {
 
   .fx-panel--docked .fx-panel__bar {
     height: auto;
-    padding: 3px;
   }
 }
 

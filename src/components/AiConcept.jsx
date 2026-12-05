@@ -123,40 +123,31 @@ function caseMetrics(caseStudy) {
   return (caseStudy?.hero?.stats ?? []).filter((stat) => stat.value && stat.value !== 'NDA').slice(0, 3);
 }
 
-// How many of a case's screens fan out beside the list, and how far apart.
-const PREVIEW_COUNT = 3;
-
 /*
- * The cases as a list. Each row gives the case's figures, set like the
- * experience summaries, or its pitch where it has none; pointed at, a few of
- * its screens fan out to the right of the list, a small step apart (user,
- * 2026-12-05).
+ * The cases as a list. Each row gives the case's figures at the right, set
+ * like the experience summaries, or its pitch where it has none (user,
+ * 2026-12-05); pointed at, the case's cover follows the cursor.
  */
 export function WorkList({ items, caseStudies = {} }) {
-  const listRef = useRef(null);
   const previewRef = useRef(null);
+  const imageRef = useRef(null);
 
-  function show(event, item) {
+  function move(event) {
     const preview = previewRef.current;
-    const frames = projectFrames(item, caseStudies[item.href], PREVIEW_COUNT);
-    if (!preview || !frames.length) {
+    if (!preview) {
       return;
     }
-    const list = listRef.current.getBoundingClientRect();
-    const row = event.currentTarget.getBoundingClientRect();
-    preview.style.setProperty('--y', `${row.top + row.height / 2 - list.top}px`);
-    [...preview.children].forEach((image, index) => {
-      if (frames[index]) {
-        image.src = frames[index];
-        image.hidden = false;
-      } else {
-        image.hidden = true;
-      }
-    });
-    preview.classList.remove('is-on');
-    // Restarts the fan for the new case.
-    void preview.offsetWidth;
-    preview.classList.add('is-on');
+    const box = preview.parentElement.getBoundingClientRect();
+    preview.style.transform = `translate(${event.clientX - box.left}px, ${event.clientY - box.top}px)`;
+  }
+
+  function show(event, item) {
+    if (!previewRef.current || !item.image?.src) {
+      return;
+    }
+    imageRef.current.src = item.image.src;
+    previewRef.current.classList.add('is-on');
+    move(event);
   }
 
   function hide() {
@@ -168,7 +159,7 @@ export function WorkList({ items, caseStudies = {} }) {
   );
 
   return (
-    <div className="ai-list" ref={listRef} onPointerLeave={hide}>
+    <div className="ai-list" onPointerLeave={hide}>
       {groups.map((group) => (
         <ul key={group[0].id} className="ai-list__rows">
           {group.map((item) => {
@@ -179,6 +170,7 @@ export function WorkList({ items, caseStudies = {} }) {
                   className="ai-list__row"
                   href={item.href}
                   onPointerEnter={(event) => show(event, item)}
+                  onPointerMove={move}
                 >
                   <span className="ai-list__name">
                     {item.ai ? (
@@ -215,9 +207,8 @@ export function WorkList({ items, caseStudies = {} }) {
         </ul>
       ))}
       <div className="ai-list__preview" ref={previewRef} aria-hidden="true">
-        {Array.from({ length: PREVIEW_COUNT }, (_, index) => (
-          <img key={index} alt="" style={{ '--i': index }} hidden />
-        ))}
+        {/* Starts on the first cover, so the image is never empty before a hover. */}
+        <img ref={imageRef} src={items[0]?.image?.src} alt="" />
       </div>
     </div>
   );
