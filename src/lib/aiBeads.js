@@ -6,11 +6,16 @@
  * one quad on a canvas the size of the swirl's, which the swirl then lays
  * into its own picture.
  *
- * createBeadRenderer() → { canvas, resize(width, height), setDetails(list),
- * draw(beads) } or null without WebGL. `list` is [{ image, crop }], `crop`
- * being [left, top, side]; `beads` are { x, y, radius, alpha, detail, beat,
- * spin }, in device pixels, drawn in the order given.
+ * createBeadRenderer({ frosted }) → { canvas, resize(width, height), setDetails(list),
+ * draw(beads) } or null without WebGL. `list` is [{ image, crop, net }], `crop`
+ * being [left, top, side] and `net` marking a laid-out picture of six faces
+ * (lib/cubeNet.js); `beads` are { x, y, radius, alpha, detail, beat,
+ * spin }, in device pixels, drawn in the order given. `frosted` makes them
+ * small copies of a frosted cube: milky glass turned corner-on, the detail
+ * pressed under it, sharp at the bottom.
  */
+
+import { NET_GLSL } from './cubeNet.js';
 
 const CELL = 256;
 const COLUMNS = 8;
@@ -35,6 +40,7 @@ uniform vec4 cell;
 uniform float beat;
 uniform float spin;
 uniform float alpha;
+uniform float net;
 
 mat3 turn;
 
@@ -56,12 +62,20 @@ float ripple(vec3 p, float amount, float speed) {
 
 float core(vec3 p) {
   vec3 q = turn * p;
+#ifdef FROSTED
+  return roundBox(q, vec3(0.46), 0.13) + ripple(q, 0.01, 1.4);
+#else
   return roundBox(q, vec3(0.4), 0.1) + ripple(q, 0.025, 1.4);
+#endif
 }
 
 float shell(vec3 p) {
   vec3 q = turn * p;
+#ifdef FROSTED
+  return roundBox(q, vec3(0.5), 0.17) + ripple(q * 1.3, 0.012, 1.0);
+#else
   return roundBox(q, vec3(0.5), 0.26) + ripple(q * 1.3, 0.035, 1.0);
+#endif
 }
 
 vec3 normalOf(vec3 p, bool inner) {
@@ -87,7 +101,9 @@ float march(vec3 origin, vec3 direction, bool inner) {
 }
 
 // The detail on whichever face the point is on, running slowly like liquid.
-vec3 face(vec3 q, vec3 n) {
+${NET_GLSL}
+
+vec3 face(vec3 q, vec3 n, float blur) {
   vec3 a = abs(n);
   vec2 f;
   if (a.z >= a.x && a.z >= a.y) {
@@ -99,13 +115,29 @@ vec3 face(vec3 q, vec3 n) {
   }
   f = f / 0.84 + 0.5;
   f += 0.03 * vec2(sin(f.y * 9.0 + beat * 1.7), sin(f.x * 8.0 - beat * 1.4));
+#ifdef FROSTED
+  // Kept off the cell's edge, so a softened level never takes in its neighbour.
+  f = clamp(f, 0.06, 0.94);
+  if (net > 0.5) {
+    f = netCell(f, n);
+  }
+  return texture2D(atlas, cell.xy + f * cell.zw, blur).rgb;
+#else
   f = clamp(f, 0.004, 0.996);
+  if (net > 0.5) {
+    f = netCell(clamp(f, 0.01, 0.99), n);
+  }
   return texture2D(atlas, cell.xy + f * cell.zw).rgb;
+#endif
 }
 
 void main() {
   vec2 uv = local * 0.36;
+#ifdef FROSTED
+  turn = rotation(0.785 + beat * 0.5 + spin, 0.62 + sin(beat * 0.3 + spin) * 0.08);
+#else
   turn = rotation(beat * 0.5 + spin, 0.45 + sin(beat * 0.3 + spin) * 0.3);
+#endif
 
   vec3 origin = vec3(0.0, 0.0, 4.0);
   vec3 direction = normalize(vec3(uv, -1.75));
@@ -125,6 +157,27 @@ void main() {
   vec3 inside = refract(direction, normal, 0.92);
   float coreHit = march(surface + inside * 0.01, inside, true);
 
+#ifdef FROSTED
+  // As the big cube: milky glass, the detail sharp along the bottom and
+  // frosted over towards the top.
+  vec3 frost = vec3(0.95, 0.95, 0.968) * (0.93 + 0.07 * (dot(normal, light) * 0.5 + 0.5));
+  vec3 glass = mix(frost, vec3(1.0), fresnel * 0.8);
+  float cover = 0.6 + fresnel * 0.32;
+  if (coreHit > 0.0) {
+    vec3 at = surface + inside * (coreHit + 0.01);
+    vec3 n = normalOf(at, true);
+    float haze = smoothstep(-0.4, 0.5, at.y);
+    vec3 seen = face(turn * at, turn * n, haze * 2.2) * (0.86 + 0.18 * max(dot(n, light), 0.0));
+    seen = mix(seen, frost, 0.04 + 0.4 * haze);
+    glass = mix(seen, glass, 0.1 + 0.25 * haze + fresnel * 0.55);
+    cover = 0.96;
+  }
+  glass += vec3(1.0) * shine * 0.4;
+  cover = clamp(cover + shine * 0.4, 0.0, 1.0) * alpha;
+  gl_FragColor = vec4(glass * cover, cover);
+  return;
+#endif
+
   // Clear glass: barely there face-on, milky and bright towards its edges.
   vec3 color = mix(vec3(0.86, 0.9, 0.95), vec3(1.0), fresnel);
   float opacity = 0.16 + fresnel * 0.7;
@@ -132,7 +185,7 @@ void main() {
   if (coreHit > 0.0) {
     vec3 p = surface + inside * (coreHit + 0.01);
     vec3 n = normalOf(p, true);
-    vec3 picture = face(turn * p, turn * n);
+    vec3 picture = face(turn * p, turn * n, 0.0);
     float diffuse = max(dot(n, light), 0.0);
     float rim = pow(1.0 - clamp(dot(n, -inside), 0.0, 1.0), 2.5);
     float glint = pow(max(dot(reflect(inside, n), light), 0.0), 36.0);
@@ -160,7 +213,7 @@ function compile(gl, type, source) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export function createBeadRenderer() {
+export function createBeadRenderer({ frosted = false } = {}) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', {
     premultipliedAlpha: true,
@@ -172,7 +225,7 @@ export function createBeadRenderer() {
     return null;
   }
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, `${frosted ? '#define FROSTED\n' : ''}${FRAGMENT}`);
   if (!vertex || !fragment) {
     return null;
   }
@@ -202,6 +255,7 @@ export function createBeadRenderer() {
     beat: at('beat'),
     spin: at('spin'),
     alpha: at('alpha'),
+    net: at('net'),
   };
   let cells = [];
   const texture = gl.createTexture();
@@ -217,14 +271,15 @@ export function createBeadRenderer() {
 
     // All the details on one texture, a square cell each.
     setDetails(list) {
-      const rows = Math.max(1, Math.ceil(list.length / COLUMNS));
+      // A power-of-two sheet, so the frosted beads can take softer levels of it.
+      const rows = 2 ** Math.ceil(Math.log2(Math.max(1, Math.ceil(list.length / COLUMNS))));
       const sheet = document.createElement('canvas');
       sheet.width = CELL * COLUMNS;
       sheet.height = CELL * rows;
       const sheetContext = sheet.getContext('2d');
       sheetContext.fillStyle = '#ffffff';
       sheetContext.fillRect(0, 0, sheet.width, sheet.height);
-      cells = list.map(({ image, crop }, index) => {
+      cells = list.map(({ image, crop, net = false }, index) => {
         const side = Math.min(image.naturalWidth, image.naturalHeight);
         const [left, top, size] = crop ?? [
           (image.naturalWidth - side) / 2,
@@ -233,12 +288,18 @@ export function createBeadRenderer() {
         ];
         const x = (index % COLUMNS) * CELL;
         const y = Math.floor(index / COLUMNS) * CELL;
-        sheetContext.drawImage(image, left, top, size, size, x, y, CELL, CELL);
-        return [x / sheet.width, y / sheet.height, CELL / sheet.width, CELL / sheet.height];
+        // A net (lib/cubeNet.js) goes in whole: its six faces share the cell.
+        if (net) {
+          sheetContext.drawImage(image, x, y, CELL, CELL);
+        } else {
+          sheetContext.drawImage(image, left, top, size, size, x, y, CELL, CELL);
+        }
+        return [x / sheet.width, y / sheet.height, CELL / sheet.width, CELL / sheet.height, net];
       });
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, frosted ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -258,6 +319,7 @@ export function createBeadRenderer() {
         gl.uniform1f(uniforms.beat, bead.beat);
         gl.uniform1f(uniforms.spin, bead.spin);
         gl.uniform1f(uniforms.alpha, bead.alpha);
+        gl.uniform1f(uniforms.net, cell[4] ? 1 : 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     },

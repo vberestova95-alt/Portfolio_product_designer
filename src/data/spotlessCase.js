@@ -181,9 +181,10 @@ export const spotlessCard = {
   metrics: ['In the browser', 'Not deployed yet'],
   // Existing surface reused; developer may add a dedicated one.
   surface: 'blue',
+  // The upload screen as its preview (user, 2026-12-05).
   image: {
-    src: spotlessCardImage,
-    alt: 'Spotless film roll: three scans with dust, scratch and streak counts',
+    src: spotlessUpload,
+    alt: 'Spotless upload screen: drop scans or a folder, with dust, scratches and streaks below',
   },
   href: '/spotless',
 };

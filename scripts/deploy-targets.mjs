@@ -18,7 +18,6 @@
  * subdomain into dist-ai/: the landing at /, the cases its cards open, and its
  * own head metadata, robots.txt and sitemap.xml.
  */
-import { aiPortfolio } from '../src/data/aiPortfolio.js'
 
 const portfolio = {
   id: 'portfolio',
@@ -68,19 +67,27 @@ const petInjectionTracker = {
 }
 
 /*
- * Origin is a placeholder until the subdomain is confirmed. Routes are the
- * cases the landing links to (keep in step with its cards) plus the privacy
- * page the footer links to; the landing itself is dist-ai/index.html.
+ * The AI portfolio is the site on vberestova.com since 2026-12-05 (the
+ * previous full portfolio is archived in its own repository). Routes are the
+ * cases its list and cards open (keep in step with App.jsx), the concepts
+ * archive and the privacy page, plus the old addresses that still resolve:
+ * /ai-portfolio and /ai-projects (to the landing) and /experience. The
+ * landing itself is dist-ai/index.html.
  */
 const aiPortfolioSite = {
   id: 'ai-portfolio',
-  origin: 'https://ai.vberestova.com',
+  origin: 'https://vberestova.com',
   outDir: 'dist-ai',
   routes: [
+    'ai-portfolio',
+    'ai-projects',
+    'betboom-gamification-hub',
     'betboom-pass',
     'cat-app',
+    'design-concepts',
     'design-cringe',
     'ds-plugins',
+    'experience',
     'genetics-audit',
     'iquoto',
     'kokoc-group',
@@ -97,17 +104,16 @@ const aiPortfolioSite = {
     'cat-app',
     'design-cringe',
     'betboom-pass',
-    'yandex-turkey',
+    'betboom-gamification-hub',
     'kokoc-group',
     'iquoto',
+    'yandex-turkey',
+    'design-concepts',
   ],
-  metadata: {
-    path: '/',
-    title: aiPortfolio.meta.title,
-    description: aiPortfolio.meta.description,
-    openGraphTitle: aiPortfolio.meta.title,
-    openGraphDescription: aiPortfolio.meta.description,
-  },
+  // The head stays the portfolio's own, as committed in index.html: the
+  // main domain still introduces a product designer, not "AI Portfolio"
+  // (user, 2026-12-05).
+  metadata: null,
 }
 
 export function resolveDeployTarget(env = process.env) {

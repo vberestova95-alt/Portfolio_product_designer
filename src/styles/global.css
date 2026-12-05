@@ -3223,8 +3223,10 @@ ol.case-bullet-list li::before {
    * over a light hero. Each case therefore gets its own plate colour for free,
    * a shade up from its background. Light heroes override both below.
    */
-  --case-stat-plate: rgba(255, 255, 255, 0.1);
-  --case-stat-line: rgba(255, 255, 255, 0.16);
+  --case-stat-plate: rgba(255, 255, 255, 0.55);
+  --case-stat-line: rgba(20, 32, 51, 0.08);
+  /* The hero's text: dark on the light grounds every hero now has. */
+  --case-hero-soft: rgba(20, 32, 51, 0.68);
 
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(360px, 1.15fr);
@@ -3234,10 +3236,12 @@ ol.case-bullet-list li::before {
   position: relative;
   border-radius: var(--r-shell);
   padding: var(--case-hero-pad);
+  /* A neutral, greyed light blue rather than the bright brand blue it was
+     (user, 2026-12-05). */
   background:
-    radial-gradient(circle at 82% 12%, rgba(255, 255, 255, 0.14), transparent 20%),
-    linear-gradient(135deg, #1630be 0%, #2550ff 42%, #1227a3 100%);
-  color: var(--inverse);
+    radial-gradient(circle at 82% 12%, rgba(255, 255, 255, 0.5), transparent 26%),
+    linear-gradient(135deg, #eef2f6 0%, #e2e9f0 50%, #d5dee8 100%);
+  color: #142033;
 }
 
 /* Screens sit straight on the black ground, with no lighter plate of their own. */
@@ -3439,7 +3443,7 @@ ol.case-bullet-list li::before {
   max-width: 46ch;
   font-size: clamp(17px, 1.5vw, 22px);
   line-height: 1.55;
-  color: rgba(247, 248, 252, 0.9);
+  color: var(--case-hero-soft, rgba(20, 32, 51, 0.68));
 }
 
 .case-hero__media {
@@ -3449,7 +3453,7 @@ ol.case-bullet-list li::before {
   position: relative;
   z-index: 1;
   border-radius: var(--r-media);
-  background: rgba(247, 248, 252, 0.08);
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .case-hero__media img {
@@ -3548,7 +3552,7 @@ ol.case-bullet-list li::before {
 
 .case-stat-card span,
 .case-hero__meta {
-  color: rgba(247, 248, 252, 0.74);
+  color: var(--case-hero-soft, rgba(20, 32, 51, 0.68));
 }
 
 .case-stat-card span {
@@ -6016,12 +6020,33 @@ ol.case-bullet-list li::before {
   letter-spacing: -0.035em;
 }
 
-/* One row however many projects there are (five since the hub case). */
+/* One row however many projects there are: the tiles share the width down
+   to a floor, and past it the row runs on to the right and scrolls — pulled
+   with the mouse, or by touch and trackpad (user, 2026-12-05). Its padding
+   keeps a lifted tile's shadow from being cut. */
 .case-next__grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(196px, 1fr);
   gap: 16px;
+  margin: -12px -12px -28px;
+  padding: 12px 12px 28px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.case-next__grid::-webkit-scrollbar {
+  display: none;
+}
+
+.case-next__grid.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.case-next__grid.is-dragging .case-next__card {
+  pointer-events: none;
 }
 
 /* The whole tile is the link: a dot in the project's surface colour, the
@@ -6137,17 +6162,18 @@ ol.case-bullet-list li::before {
     gap: 12px;
   }
 
-  .case-next__grid {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Phone: tiles stay 2×2; a long title takes a second line and the tile keeps
    its height, the title centred between the dot and the "open case" row. */
 @media (max-width: 760px) {
   .case-next__grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
   }
 
   .case-next__card {
@@ -7089,4 +7115,337 @@ ol.case-bullet-list li::before {
   margin: 24px 0 0;
   font-size: 14px;
   color: var(--ink-faint);
+}
+
+/* On the AI site the consent banner sits centred at the foot of the screen,
+   clear of the floating bars in the corner (user, 2026-12-05). */
+html.ai-site .consent-banner {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+/* ---- The AI subdomain's effects settings (components/EffectsPanel) ---- */
+
+.fx-panel {
+  --fx-ink: #0b0c0c;
+  --fx-mute: rgba(11, 12, 12, 0.5);
+  --fx-blue: #2550ff;
+
+  position: fixed;
+  right: clamp(16px, 2vw, 28px);
+  /* Above the consent banner while it is open (--fx-lift, set by the panel). */
+  bottom: calc(clamp(16px, 2vw, 28px) + var(--fx-lift, 0px));
+  z-index: 85;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: 'Manrope', sans-serif;
+  color: var(--fx-ink);
+}
+
+.fx-panel__bar {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+/* Frosted glass: the page shows through, blurred and a little brightened,
+   under a light rim (user, 2026-12-05). */
+.fx-panel__bar,
+.fx-panel__sheet {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.34));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+    0 12px 32px rgba(13, 17, 23, 0.14);
+}
+
+.fx-panel__switch,
+.fx-panel__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 600 16px/1 'Manrope', sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.fx-panel__switch {
+  padding-left: 14px;
+}
+
+/* Each plate floats on its own, with what it opens just above it. */
+.fx-panel__group {
+  position: relative;
+}
+
+.fx-panel__group > .fx-panel__sheet {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+}
+
+.fx-panel__bar--contacts {
+  gap: 4px;
+}
+
+/* The contacts lead: Contacts filled as the primary button, the CV a
+   secondary one beside it. */
+.fx-panel__open.fx-panel__open--primary {
+  background: var(--fx-ink);
+  color: #fff;
+}
+
+.fx-panel__open.fx-panel__open--primary:hover,
+.fx-panel__open.fx-panel__open--primary[aria-expanded='true'] {
+  background: var(--fx-blue);
+  color: #fff;
+}
+
+.fx-panel__open.fx-panel__open--secondary {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(11, 12, 12, 0.12);
+  color: var(--fx-ink);
+}
+
+.fx-panel__open.fx-panel__open--secondary:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(11, 12, 12, 0.3);
+}
+
+.fx-panel__switch:hover,
+.fx-panel__open:hover {
+  background: rgba(11, 12, 12, 0.06);
+}
+
+.fx-panel__open[aria-expanded='true'] {
+  background: var(--fx-ink);
+  color: #fff;
+}
+
+.fx-panel__cv {
+  text-decoration: none;
+}
+
+/* The settings icon is for a phone, where it stands in for the word. */
+.fx-panel__icon {
+  display: none;
+  flex: none;
+}
+
+/* The header's own contacts and menu give way to the bar, on every screen. */
+html.ai-site .ai-header__nav,
+html.ai-site .site-topbar .nav-menu {
+  display: none;
+}
+
+.fx-panel__track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(11, 12, 12, 0.18);
+  transition: background-color 200ms ease;
+}
+
+.fx-panel__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 12, 12, 0.3);
+  transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fx-panel__switch[aria-checked='true'] .fx-panel__track {
+  background: var(--fx-blue);
+}
+
+.fx-panel__switch[aria-checked='true'] .fx-panel__knob {
+  transform: translateX(16px);
+}
+
+.fx-panel__sheet {
+  display: grid;
+  gap: 18px;
+  width: min(280px, calc(100vw - 32px));
+  padding: 18px;
+  border-radius: 20px;
+}
+
+.fx-panel__row {
+  display: grid;
+  gap: 10px;
+}
+
+.fx-panel__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fx-panel__value {
+  color: var(--fx-mute);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-panel input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--fx-blue);
+  cursor: pointer;
+}
+
+.fx-panel input[type='range']:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fx-panel button:focus-visible,
+.fx-panel input:focus-visible {
+  outline: 2px solid var(--fx-blue);
+  outline-offset: 3px;
+}
+
+.fx-panel__menu {
+  gap: 0;
+  padding: 6px 18px;
+}
+
+.fx-panel__link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(11, 12, 12, 0.08);
+  color: var(--fx-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fx-panel__link:last-child {
+  border-bottom: 0;
+}
+
+/*
+ * On a phone the bar is the navigation bar: across the foot of the screen,
+ * three even buttons — the effects, their settings and the menu that the
+ * header gives up (user, 2026-12-05).
+ */
+@media (max-width: 760px) {
+  .fx-panel {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--fx-lift, 0px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  /* On a phone a sheet spans the whole width above both plates. */
+  .fx-panel__group {
+    position: static;
+  }
+
+  .fx-panel__group > .fx-panel__sheet {
+    left: 0;
+    width: auto;
+  }
+
+  /* Low enough to leave the phone's screen to the page: 36px buttons, and
+     Contacts takes the room it needs beside the shorter CV. */
+  .fx-panel__bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px;
+    padding: 3px;
+  }
+
+  .fx-panel__bar--contacts {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fx-panel__switch,
+  .fx-panel__open {
+    justify-content: center;
+    min-height: 36px;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .fx-panel__cv {
+    padding: 0 14px;
+  }
+
+  .fx-panel__icon {
+    display: block;
+  }
+
+  .fx-panel__text {
+    display: none;
+  }
+
+  .fx-panel__switch {
+    padding-left: 6px;
+  }
+
+  .fx-panel__sheet {
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .fx-panel__menu {
+    padding: 2px 16px;
+  }
+
+  .fx-panel__link {
+    padding: 12px 0;
+    font-size: 15px;
+  }
+
+  .fx-panel__switch {
+    padding-left: 10px;
+  }
+
+  .fx-panel__track {
+    width: 30px;
+    height: 18px;
+  }
+
+  .fx-panel__knob {
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .fx-panel__switch[aria-checked='true'] .fx-panel__knob {
+    transform: translateX(12px);
+  }
+}
+
+@media print {
+  .fx-panel {
+    display: none;
+  }
 }

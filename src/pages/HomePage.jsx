@@ -437,14 +437,16 @@ const HERO_PAIR_BLOCK = '.contact-sheet, .nav-menu.is-open, .contact-menu.is-ope
  * About me, at the foot of the page: my film photos as the game's mosaics —
  * click one to turn its pieces, make it whole, and the square beside them
  * offers to find every picture (HeroGame). The copy sits in the bottom left,
- * clear of the mosaics along the top right.
+ * clear of the mosaics along the top right. With `playing`, the count runs
+ * from the start, with no offer to press first (the AI subdomain, where the
+ * game opens on request — user, 2026-11-18).
  */
-function AboutSection() {
+export function AboutSection({ playing = false }) {
   const text = useUi().home;
   const mosaicRef = useRef(null);
   const scoreRef = useRef(null);
   // The offer is there from the start; closed, it comes back with the next whole mosaic.
-  const [game, setGame] = useState('offer');
+  const [game, setGame] = useState(playing ? 'playing' : 'offer');
   const [found, setFound] = useState(() => new Set());
   // The mosaic's callback is set once, so it reads the game's state from here.
   const gameRef = useRef(game);

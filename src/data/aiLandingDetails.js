@@ -5,11 +5,15 @@ import catInjections from '../assets/cases/fluffy-chumb/features/injection-map.w
 import catHistory from '../assets/cases/fluffy-chumb/features/history.webp';
 import catBuilder from '../assets/cases/fluffy-chumb/features/builder.webp';
 import catTiles from '../assets/cases/fluffy-chumb/brand/07-tool-tiles.webp';
-import cringeScore from '../assets/cases/design-cringe-score.jpg';
-import cringeCategories from '../assets/cases/design-cringe-categories.jpg';
+import cringeCard from '../assets/cases/design-cringe-v2-card.webp';
 import spotlessBrush from '../assets/cases/spotless-brush.webp';
 import spotlessUpload from '../assets/cases/spotless-upload.webp';
 import geneticsContrast from '../assets/cases/genetics/genetics-audit-contrast.webp';
+import passReward from '../assets/cases/betboom/detail-reward-deadline.webp';
+import passProfile from '../assets/cases/betboom/entry-progress.webp';
+import hubScreen from '../assets/cases/betboom-hub/k1-hub.webp';
+import kokocMain from '../assets/cases/kokoc-main-desktop.png';
+import iquotoForm from '../assets/cases/iquoto-desktop.png';
 
 /*
  * The details the AI landing's swirl shows, by case: square pieces cut from
@@ -34,9 +38,9 @@ export const aiLandingDetails = {
     { src: catBuilder, crop: [88, 520, 680] },
   ],
   '/design-cringe': [
-    { src: cringeScore, crop: [300, 0, 300] },
-    { src: cringeCategories, crop: [350, 20, 380] },
-    { src: cringeCategories, crop: [1180, 20, 380] },
+    { src: cringeCard, crop: [250, 300, 460] },
+    { src: cringeCard, crop: [170, 660, 420] },
+    { src: cringeCard, crop: [600, 980, 330] },
   ],
   '/spotless': [
     { src: spotlessBrush, crop: [1360, 33, 360] },
@@ -48,5 +52,26 @@ export const aiLandingDetails = {
   '/genetics-audit': [
     { src: geneticsContrast, crop: [369, 341, 420] },
     { src: geneticsContrast, crop: [534, 161, 360] },
+  ],
+  '/betboom-pass': [
+    { src: passReward, crop: [610, 230, 350] },
+    { src: passReward, crop: [945, 240, 360] },
+    { src: passProfile, crop: [420, 218, 300] },
+    { src: passProfile, crop: [30, 570, 400] },
+  ],
+  '/betboom-gamification-hub': [
+    { src: hubScreen, crop: [31, 290, 351] },
+    { src: hubScreen, crop: [398, 218, 351] },
+    { src: hubScreen, crop: [405, 608, 343] },
+  ],
+  '/kokoc-group': [
+    { src: kokocMain, crop: [462, 963, 415] },
+    { src: kokocMain, crop: [696, 214, 548] },
+    { src: kokocMain, crop: [37, 963, 411] },
+  ],
+  '/iquoto': [
+    { src: iquotoForm, crop: [900, 846, 468] },
+    { src: iquotoForm, crop: [900, 270, 468] },
+    { src: iquotoForm, crop: [150, 1188, 333] },
   ],
 };

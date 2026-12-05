@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
+import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
+import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
+import { getEffects, setEffects, useEffects } from '../lib/effects.js';
+import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
 // How long each project stays in the middle before the next one comes up.
@@ -32,24 +36,45 @@ function saveView(view) {
  * carousels. Yes: the work spirals out of the blue cube, and the frames are
  * the way into the cases — pointing at one names its project in the middle,
  * a click opens it; with nothing pointed at, the middle goes through the
- * projects on its own. No: the cases as a plain list. The answer is kept, and
- * a switch at the top stops the carousel or sets it going again. Along the
+ * projects on its own. No: the cases as a plain list. The answer is kept,
+ * and is the same as the effects setting on the floating panel
+ * (lib/effects, user 2026-12-05): a "No" turns the effects off, and with
+ * them off the page is plain and the cases are a list. Along the
  * bottom, the numbers on the left and the tools on the right. Opened by the
  * main site's AI projects link and, on its own, as the home of the AI
  * subdomain (`standalone`).
+ *
+ * On the subdomain (user, 2026-11-14) the cube in the middle is frosted
+ * glass with the case it names inside, the case changes with each rush of
+ * the swirl rather than on a timer, the bottom row is gone, and the page
+ * goes on a screen at a time into `more`: { experiences }
+ * (components/AiSections) — the concepts, the cases as a list (unless the
+ * first screen already is one) and the game.
  */
-export function AiLandingConcept({ page, projects, caseStudies, profile, standalone = false }) {
+export function AiLandingConcept({
+  page,
+  projects,
+  caseStudies,
+  profile,
+  standalone = false,
+  more = null,
+}) {
   const canvasRef = useRef(null);
   const shapeRef = useRef(null);
   const copyRef = useRef(null);
   const footRef = useRef(null);
   const activeRef = useRef(0);
-  const [view, setView] = useState(readView);
+  const [answer, setAnswer] = useState(readView);
+  const effects = useEffects();
+  // With the effects on, a page that was answered spins; with them off it is a list.
+  const view = !effects.on ? 'list' : answer ? 'carousel' : null;
   const [active, setActive] = useState(0);
   // The middle holds still while the mouse is on a frame or on the text itself.
   const [onFrame, setOnFrame] = useState(false);
   const [onText, setOnText] = useState(false);
   const held = onFrame || onText;
+  const heldRef = useRef(held);
+  heldRef.current = held;
   const carousel = view === 'carousel';
   const { hero, pipeline, numbers } = page;
 
@@ -59,14 +84,19 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
     saveView(next);
     setOnFrame(false);
     setOnText(false);
-    setView(next);
+    setAnswer(next);
+    setEffects({ on: next === 'carousel' });
   }
 
   // Projects take turns along the arms, so one project's frames never bunch up.
-  // A case shows its picked details; one without them, its own screenshots.
+  // A case shows its hand-drawn faces on the subdomain (data/aiCubeFaces.js),
+  // else its picked details, else its own screenshots.
+  const faces = (item) =>
+    standalone && aiCubeFaces[item.href] ? { src: aiCubeFaces[item.href], net: true } : null;
   const frames = useMemo(() => {
     const lists = projects.map(
       (item) =>
+        (faces(item) ? [faces(item)] : null) ??
         aiLandingDetails[item.href] ??
         projectFrames(item, caseStudies[item.href], 5).map((src) => ({ src })),
     );
@@ -80,7 +110,7 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
       });
     }
     return mixed;
-  }, [projects, caseStudies]);
+  }, [projects, caseStudies, standalone]);
 
   useEffect(() => {
     if (!carousel) {
@@ -99,12 +129,27 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
       },
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
+      silk: standalone,
+      getSpeed: () => getEffects().spin,
+      // On the subdomain each rush brings the next case, unless the mouse holds one.
+      onSurge: standalone
+        ? () => {
+            if (!heldRef.current) {
+              setActive((current) => (current + 1) % projects.length);
+            }
+          }
+        : null,
     });
-  }, [carousel, frames, projects]);
+  }, [carousel, frames, projects, standalone]);
 
   // Every 7 s the middle moves on by itself, unless the mouse holds it or motion is off.
   useEffect(() => {
-    if (!carousel || held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      standalone ||
+      !carousel ||
+      held ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       return undefined;
     }
     const timer = window.setTimeout(
@@ -112,25 +157,37 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
       CYCLE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [carousel, active, held, projects.length]);
+  }, [standalone, carousel, active, held, projects.length]);
+
+  // A screen at a time, on the subdomain's home only.
+  useEffect(() => {
+    if (!standalone) {
+      return undefined;
+    }
+    // Opened or reloaded, the page starts on its first screen; only coming
+    // back from a case returns to where the visitor was.
+    const [arrival] = performance.getEntriesByType('navigation');
+    if (arrival?.type !== 'back_forward') {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      window.scrollTo(0, 0);
+    }
+    document.documentElement.classList.add('ai-snap');
+    const detach = attachScreenPager(() => [
+      ...document.querySelectorAll('.ai-concept > .ai-hero, .ai-concept > .ai-more'),
+    ]);
+    return () => {
+      detach();
+      document.documentElement.classList.remove('ai-snap');
+    };
+  }, [standalone]);
 
   const current = projects[active];
-
-  // Sits in the header's row, once the visitor has answered the question.
-  const switcher = view ? (
-    <button
-      type="button"
-      className="ai-switch"
-      role="switch"
-      aria-checked={!carousel}
-      onClick={() => choose(carousel ? 'list' : 'carousel')}
-    >
-      <span className="ai-switch__track" aria-hidden="true">
-        <span className="ai-switch__knob" />
-      </span>
-      Stop the carousel
-    </button>
-  ) : null;
+  // The case's faces inside the cube, or its first detail, or its cover.
+  const cubeDetail = standalone
+    ? faces(current) ?? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
+    : null;
 
   return (
     <div className={`ai-concept ai-concept--landing ai-concept--${view ?? 'ask'}`}>
@@ -139,12 +196,11 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}
         {standalone ? (
-          <ConceptHeader profile={profile} switcher={switcher} />
+          <ConceptHeader profile={profile} />
         ) : (
           <div className="ai-topbar">
             <div className="case-page__shell ai-topbar__shell">
               <SiteHeader profile={profile} />
-              {switcher}
             </div>
           </div>
         )}
@@ -156,7 +212,17 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
           <WorkList items={projects} />
         ) : (
           <div className="ai-hero__center">
-            <CubeShape shapeRef={shapeRef} className="ai-hero__shape" />
+            <CubeShape
+              shapeRef={shapeRef}
+              className="ai-hero__shape"
+              detail={cubeDetail}
+              frosted={standalone}
+              link={
+                carousel
+                  ? { href: current.href, label: `Open ${current.title}`, onHold: setOnText }
+                  : null
+              }
+            />
             {carousel ? (
               <div
                 className="ai-hero__copy"
@@ -196,23 +262,34 @@ export function AiLandingConcept({ page, projects, caseStudies, profile, standal
           </div>
         )}
 
-        <div className="ai-hero__foot" ref={footRef}>
-          <ul className="ai-facts" aria-label={numbers.title}>
-            {numbers.items.map((item) => (
-              <li key={`${item.value}-${item.label}`}>
-                <strong>{item.value}</strong>
-                <span>{item.label}</span>
-              </li>
-            ))}
-          </ul>
+        {standalone ? null : (
+          <div className="ai-hero__foot" ref={footRef}>
+            <ul className="ai-facts" aria-label={numbers.title}>
+              {numbers.items.map((item) => (
+                <li key={`${item.value}-${item.label}`}>
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
 
-          <ul className="ai-tools" aria-label="Tools">
-            {pipeline.tools.map((tool) => (
-              <li key={tool}>{tool}</li>
-            ))}
-          </ul>
-        </div>
+            <ul className="ai-tools" aria-label="Tools">
+              {pipeline.tools.map((tool) => (
+                <li key={tool}>{tool}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
+
+      {standalone && more ? (
+        <>
+          <AiExperience experiences={more.experiences} />
+          <AiConcepts />
+          {view === 'list' ? null : <AiCases items={projects} />}
+          <AiGame />
+        </>
+      ) : null}
     </div>
   );
 }

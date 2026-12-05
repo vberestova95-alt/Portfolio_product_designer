@@ -46,7 +46,11 @@ function Lightbox({ src, alt, onClose }) {
   );
 }
 
-export function DesignConceptsPage({ archive, profile }) {
+/*
+ * `standalone` is the AI subdomain, where the header's menu has no site
+ * sections to lead to and "Back" returns to its landing at /.
+ */
+export function DesignConceptsPage({ archive, profile, standalone = false }) {
   const text = useUi().case;
   const [lightbox, setLightbox] = useState(null);
   const { intro, shots } = archive;
@@ -86,7 +90,7 @@ export function DesignConceptsPage({ archive, profile }) {
       ) : null}
 
       <div className="case-page__shell">
-        {profile ? <SiteHeader profile={profile} /> : null}
+        {profile ? <SiteHeader profile={profile} showReturnHome={!standalone} /> : null}
 
         <section className="concept-hero concept-hero--mosaic">
           <canvas className="hero-mosaic" ref={mosaicRef} aria-hidden="true" />

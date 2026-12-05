@@ -13,13 +13,16 @@
  * whose frames stay brighter than the rest.
  *
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
- * onSelect }) → cleanup. `frames` are { src, crop, project }, `crop` being
+ * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
+ * height of every rush; `silk` (the subdomain) leaves out the comets and
+ * lets a few beads catch the mouse's mercury drops (lib/aiWake). `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
  */
 
 import { createBeadRenderer } from './aiBeads.js';
+import { setWakeHosts } from './aiWake.js';
 
 const ITEM_COUNT = 44;
 const ARMS = 4;
@@ -189,6 +192,11 @@ export function attachAiVortex(
     onHover = () => {},
     onPick = () => {},
     onSelect = () => {},
+    onSurge = null,
+    silk = false,
+    // How fast the swirl turns, read every frame: 1 as designed (the
+    // visitor's setting on the effects panel, user 2026-12-05).
+    getSpeed = () => 1,
   } = {},
 ) {
   if (!canvas) {
@@ -196,10 +204,12 @@ export function attachAiVortex(
   }
 
   const context = canvas.getContext('2d');
+  // The comets go onto an offscreen canvas laid under the beads.
   const trail = document.createElement('canvas');
   const trailContext = trail.getContext('2d');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The beads as little 3D cubes; without WebGL they stay flat, drawn in 2D.
+  // Glossy and rippling on the subdomain too, as on /ai-projects (user, 2026-11-18).
   const beadRenderer = createBeadRenderer();
 
   let tiles = [];
@@ -213,6 +223,7 @@ export function attachAiVortex(
   let clock = 0;
   let breath = 0;
   let seconds = 0;
+  let surges = 0;
   // How far into a rush the swirl is: 0 calm, 1 at its peak.
   let rush = 0;
   let pace = 1;
@@ -311,6 +322,9 @@ export function attachAiVortex(
     trailContext.clearRect(0, 0, trail.width, trail.height);
     trailContext.setTransform(1 / TRAIL_SCALE, 0, 0, 1 / TRAIL_SCALE, 0, 0);
     trailContext.lineCap = 'round';
+    // On the subdomain, where the beads the mouse's drops can catch on are.
+    const origin = silk ? canvas.getBoundingClientRect() : null;
+    const hosts = [];
     drawn = [];
     const beads = [];
 
@@ -326,8 +340,7 @@ export function attachAiVortex(
       const size = base * (0.024 + phase * 0.088) * (lit && focus !== null ? 1.06 : 1);
       const fadeIn = Math.min(1, phase / 0.08);
 
-      // Past ~70% of the trip an item starts to leave a comet behind it.
-      if (phase > 0.68) {
+      if (!silk && phase > 0.68) {
         const tail = place(item, Math.max(0, phase - 0.16), inner, outer, cx, cy);
         const heat = Math.min(1, (phase - 0.68) / 0.22);
         const gradient = trailContext.createLinearGradient(tail.x, tail.y, point.x, point.y);
@@ -375,6 +388,28 @@ export function attachAiVortex(
         });
         if (alpha > 0.35) {
           drawn.push({ x: point.x, y: point.y, radius, project: tile.project });
+        }
+        // One bead in five — on every arm, five or six on screen at a time —
+        // can catch a drop while it is well in view.
+        const inView = point.x > 0 && point.x < width && point.y > 0 && point.y < height;
+        if (
+          origin &&
+          item.tile % 5 === 3 &&
+          alpha > 0.5 * (lit ? 1 : dim) &&
+          phase > 0.12 &&
+          phase < 0.7 &&
+          inView
+        ) {
+          const ahead = place(item, phase + 0.01, inner, outer, cx, cy);
+          const run = Math.hypot(ahead.x - point.x, ahead.y - point.y) || 1;
+          hosts.push({
+            id: item.tile,
+            x: origin.left + point.x,
+            y: origin.top + point.y,
+            radius,
+            dx: (ahead.x - point.x) / run,
+            dy: (ahead.y - point.y) / run,
+          });
         }
         continue;
       }
@@ -455,6 +490,9 @@ export function attachAiVortex(
     context.imageSmoothingQuality = 'high';
     context.drawImage(trail, 0, 0, width, height);
     context.restore();
+    if (origin) {
+      setWakeHosts(hosts);
+    }
   }
 
   function covers(frameAt, x, y, scale) {
@@ -494,13 +532,19 @@ export function attachAiVortex(
   }
 
   function tick(now) {
-    const delta = Math.min(0.05, (now - last) / 1000);
+    const delta = Math.min(0.05, (now - last) / 1000) * getSpeed();
     last = now;
     // Stops quickly under the pointer, picks up again slowly once it leaves.
     pace += hovered === null ? (1 - pace) * 0.04 : (HOVER_PACE - pace) * 0.25;
     // Every SURGE_EVERY seconds the swirl rushes forward a few steps, then settles.
     seconds += delta;
     const sinceSurge = seconds % SURGE_EVERY;
+    // At the height of each rush the page may move on to the next case.
+    const surgeCount = Math.floor((seconds - SURGE_LENGTH / 2) / SURGE_EVERY);
+    if (onSurge && surgeCount > surges) {
+      surges = surgeCount;
+      onSurge();
+    }
     const surge =
       sinceSurge < SURGE_LENGTH ? Math.sin((Math.PI * sinceSurge) / SURGE_LENGTH) ** 2 * SURGE_BOOST : 0;
     clock += delta * pace * (1 + surge);
@@ -616,7 +660,7 @@ export function attachAiVortex(
     const shown = frames.filter((entry) => images.get(entry.src));
     if (beadRenderer) {
       beadRenderer.setDetails(
-        shown.map((entry) => ({ image: images.get(entry.src), crop: entry.crop })),
+        shown.map((entry) => ({ image: images.get(entry.src), crop: entry.crop, net: entry.net })),
       );
       tiles = shown.map((entry, detail) => ({ detail, project: entry.project }));
     } else {
@@ -640,5 +684,8 @@ export function attachAiVortex(
     canvas.removeEventListener('pointerleave', onCanvasLeave);
     canvas.removeEventListener('click', onCanvasClick);
     document.removeEventListener('visibilitychange', onVisibility);
+    if (silk) {
+      setWakeHosts([]);
+    }
   };
 }

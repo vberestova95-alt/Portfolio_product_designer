@@ -4,6 +4,7 @@ import { content } from './data/content.js';
 import { geneticsCard, geneticsCaseStudy } from './data/geneticsCase.js';
 import { spotlessCard, spotlessCaseStudy } from './data/spotlessCase.js';
 import { useLanguage, useUi } from './i18n/LanguageContext.jsx';
+import { attachPearlWake } from './lib/aiWake.js';
 import { observeReveal } from './lib/reveal.js';
 import { attachReturnNavigation } from './lib/returnNavigation.js';
 import { AiLandingConcept } from './pages/AiLandingConcept.jsx';
@@ -43,6 +44,19 @@ const CASE_STUDY_KEYS_BY_PATH = {
 // Cases that live under the AI projects page: their "more work" block lists
 // the other AI projects rather than the main selected work.
 const AI_CASE_PATHS = new Set(['/ds-plugins', '/design-cringe']);
+// The subdomain's cases in order: the product work first, then the work
+// built with AI, marked as such (user, 2026-12-05), with the Dribbble archive
+// as a page of its own.
+const AI_SITE_PRODUCT_PATHS = [
+  '/betboom-pass',
+  '/betboom-gamification-hub',
+  '/cat-app',
+  '/iquoto',
+  '/kokoc-group',
+  '/yandex-turkey',
+];
+const AI_SITE_AI_PATHS = ['/design-cringe', '/ds-plugins', '/genetics-audit', '/spotless'];
+const DESIGN_CONCEPTS_PATH = '/design-concepts';
 const AI_PROJECTS_PATH = '/ai-projects';
 const LISTING_PATHS = new Set([AI_PROJECTS_PATH, AI_PORTFOLIO_PATH]);
 const EXPERIENCE_PATH = '/experience';
@@ -76,7 +90,8 @@ function normalizePathname(pathname) {
 
 /*
  * The AI subdomain serves the landing at / and only the cases its cards link
- * to (plus the privacy page the footer links to). Anything else gets the 404.
+ * to (plus the privacy page and the Dribbble archive its header links to).
+ * Anything else gets the 404.
  */
 function getAiOnlyPathname(pathname, cards) {
   if (!AI_ONLY_MODE) {
@@ -87,7 +102,7 @@ function getAiOnlyPathname(pathname, cards) {
     return AI_PORTFOLIO_PATH;
   }
 
-  const allowed = new Set([...cards.map((item) => item.href), PRIVACY_PATH]);
+  const allowed = new Set([...cards.map((item) => item.href), PRIVACY_PATH, DESIGN_CONCEPTS_PATH]);
   return allowed.has(pathname) ? pathname : null;
 }
 
@@ -120,8 +135,12 @@ function getPageMetadata(pathname, currentCaseStudy, petCaseStudy, meta) {
     };
   }
 
+  // On vberestova.com the landing is the home, and keeps its title and
+  // description: a product designer, not "AI Portfolio" (user, 2026-12-05).
   if (LISTING_PATHS.has(pathname)) {
-    return aiPortfolio.meta;
+    return AI_ONLY_MODE
+      ? { title: meta.homeTitle, description: meta.homeDescription }
+      : aiPortfolio.meta;
   }
 
   if (pathname === PET_INJECTION_TRACKER_PATH) {
@@ -153,9 +172,20 @@ export function App() {
     aiProjects,
     designConceptTeaser,
     designConcepts,
-    profile,
+    profile: siteProfile,
     ...caseStudies
   } = content[lang];
+  // On the AI subdomain the contacts are the main site's, without Dribbble
+  // and with email (user, 2026-12-05).
+  const profile = AI_ONLY_MODE
+    ? {
+        ...siteProfile,
+        contacts: [
+          ...siteProfile.contacts.filter((contact) => contact.label !== 'Dribbble'),
+          { label: 'Email', href: `mailto:${siteProfile.email}` },
+        ],
+      }
+    : siteProfile;
   const petInjectionTrackerCaseStudy = getPetInjectionTrackerCaseStudy(
     caseStudies.catAppCaseStudy,
     ui.pet,
@@ -163,13 +193,27 @@ export function App() {
 
   const currentBrowserPathname =
     typeof window === 'undefined' ? '/' : normalizePathname(window.location.pathname);
-  const aiWork = [...aiProjects.items, spotlessCard, geneticsCard];
-  // The landing's hero shows frames from each AI case, found by the card's link.
+  // A case's card, the AI projects' own first (Fluffy Chumb's is the v2 one).
+  const cardPool = [...aiProjects.items, spotlessCard, geneticsCard, ...cases];
+  const cardFor = (path) => cardPool.find((item) => item.href === path);
+  const productWork = AI_ONLY_MODE ? AI_SITE_PRODUCT_PATHS.map(cardFor).filter(Boolean) : [];
+  const aiWork = AI_ONLY_MODE
+    ? [
+        ...productWork,
+        ...AI_SITE_AI_PATHS.map(cardFor)
+          .filter(Boolean)
+          .map((item) => ({ ...item, ai: true })),
+      ]
+    : [...aiProjects.items, spotlessCard, geneticsCard];
+  // The landing's hero shows frames from each case, found by the card's link.
   const aiCaseStudies = {
     '/ds-plugins': caseStudies.dsPluginsCaseStudy,
     '/cat-app': caseStudies.catAppCaseStudy,
     '/design-cringe': caseStudies.designCringeCaseStudy,
     ...AI_LANDING_CASES_BY_PATH,
+    ...Object.fromEntries(
+      productWork.map((item) => [item.href, caseStudies[CASE_STUDY_KEYS_BY_PATH[item.href]]]),
+    ),
   };
   const pathname = CASE_ONLY_MODE
     ? PET_INJECTION_TRACKER_PATH
@@ -189,6 +233,9 @@ export function App() {
   );
 
   useEffect(() => observeReveal(), []);
+
+  // On the AI subdomain the mouse leaves a pearl wake on every page.
+  useEffect(() => (AI_ONLY_MODE ? attachPearlWake() : undefined), []);
 
   useEffect(() => {
     if (CASE_ONLY_MODE) {
@@ -252,8 +299,10 @@ export function App() {
     openGraphUrl?.setAttribute('content', canonicalUrl);
   }, [metadata?.title, metadata?.description, pathname]);
 
-  if (pathname === '/design-concepts') {
-    return <DesignConceptsPage archive={designConcepts} profile={profile} />;
+  if (pathname === DESIGN_CONCEPTS_PATH) {
+    return (
+      <DesignConceptsPage archive={designConcepts} profile={profile} standalone={AI_ONLY_MODE} />
+    );
   }
 
   if (pathname === EXPERIENCE_PATH) {
@@ -273,6 +322,7 @@ export function App() {
         caseStudies={aiCaseStudies}
         profile={profile}
         standalone={AI_ONLY_MODE}
+        more={AI_ONLY_MODE ? { experiences } : null}
       />
     );
   }
