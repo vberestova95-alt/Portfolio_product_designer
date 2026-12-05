@@ -135,8 +135,12 @@ function getPageMetadata(pathname, currentCaseStudy, petCaseStudy, meta) {
     };
   }
 
+  // On vberestova.com the landing is the home, and keeps its title and
+  // description: a product designer, not "AI Portfolio" (user, 2026-12-05).
   if (LISTING_PATHS.has(pathname)) {
-    return aiPortfolio.meta;
+    return AI_ONLY_MODE
+      ? { title: meta.homeTitle, description: meta.homeDescription }
+      : aiPortfolio.meta;
   }
 
   if (pathname === PET_INJECTION_TRACKER_PATH) {

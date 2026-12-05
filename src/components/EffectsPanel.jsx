@@ -39,8 +39,9 @@ export function EffectsPanel() {
   const rootRef = useRef(null);
   const panelId = useId();
 
-  // Shares the bottom right corner with the consent banner: while the banner
-  // is up, the button sits just above it.
+  // The consent banner sits centred at the foot of the screen: while it is
+  // up and runs under the plates (on a phone, or a narrow window), they sit
+  // just above it.
   useEffect(() => {
     const root = rootRef.current;
     let watched = null;
@@ -52,7 +53,10 @@ export function EffectsPanel() {
         if (banner) sizes.observe(banner);
         watched = banner;
       }
-      root?.style.setProperty('--fx-lift', banner ? `${banner.offsetHeight + 12}px` : '0px');
+      const box = banner?.getBoundingClientRect();
+      const own = root?.getBoundingClientRect();
+      const under = box && own && box.left < own.right && box.right > own.left;
+      root?.style.setProperty('--fx-lift', under ? `${banner.offsetHeight + 12}px` : '0px');
     }
     const changes = new MutationObserver(lift);
     changes.observe(document.body, { childList: true, subtree: true });

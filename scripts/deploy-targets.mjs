@@ -18,7 +18,6 @@
  * subdomain into dist-ai/: the landing at /, the cases its cards open, and its
  * own head metadata, robots.txt and sitemap.xml.
  */
-import { aiPortfolio } from '../src/data/aiPortfolio.js'
 
 const portfolio = {
   id: 'portfolio',
@@ -111,13 +110,10 @@ const aiPortfolioSite = {
     'yandex-turkey',
     'design-concepts',
   ],
-  metadata: {
-    path: '/',
-    title: aiPortfolio.meta.title,
-    description: aiPortfolio.meta.description,
-    openGraphTitle: aiPortfolio.meta.title,
-    openGraphDescription: aiPortfolio.meta.description,
-  },
+  // The head stays the portfolio's own, as committed in index.html: the
+  // main domain still introduces a product designer, not "AI Portfolio"
+  // (user, 2026-12-05).
+  metadata: null,
 }
 
 export function resolveDeployTarget(env = process.env) {
