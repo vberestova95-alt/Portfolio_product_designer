@@ -18,7 +18,16 @@
 const CELL = 0.58;
 const TILE = 0.84;
 // The shot's share of its card; the rest is a margin in the shot's own colour.
+// A dark shot whose edge is not one colour — a gradient or a glow running
+// off it — meets that margin along a seam, so it fills its card instead
+// (user, 2026-12-05). A light one keeps its margin: there a picture at the
+// edge reads as a picture, and filling the card would crowd it. How far, on
+// average over a side, the edge may stray from the margin colour, summed
+// over r, g and b (0–765), and how light the edge must be on average to
+// count as light (0–1).
 const INSET = 0.74;
+const PLAIN_EDGE = 30;
+const LIGHT_EDGE = 0.5;
 const ASPECT = 3 / 4;
 // The grid leans this far, in radians, and drifts this many cells a second.
 const LEAN = -0.2;
@@ -148,6 +157,34 @@ function paperOf(context, x, y, width, height) {
   return most.sums.map((sum) => sum / most.count / 255);
 }
 
+// Whether a shot can sit on its margin colour (0–1): every side of its edge
+// keeps to that colour, or the edge is light on the whole.
+function sitsOnMargin(context, x, y, width, height, paper) {
+  const band = 6;
+  let plain = true;
+  let light = 0;
+  let count = 0;
+  for (const [left, top, wide, tall] of [
+    [x + 2, y + 2, width - 4, band],
+    [x + 2, y + height - band - 2, width - 4, band],
+    [x + 2, y + 2, band, height - 4],
+    [x + width - band - 2, y + 2, band, height - 4],
+  ]) {
+    const data = context.getImageData(left, top, wide, tall).data;
+    let off = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      off +=
+        Math.abs(data[index] - paper[0] * 255) +
+        Math.abs(data[index + 1] - paper[1] * 255) +
+        Math.abs(data[index + 2] - paper[2] * 255);
+      light += data[index] + data[index + 1] + data[index + 2];
+    }
+    count += data.length / 4;
+    plain = plain && off / (data.length / 4) < PLAIN_EDGE;
+  }
+  return plain || light / count / 765 > LIGHT_EDGE;
+}
+
 function compile(gl, type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
@@ -207,7 +244,6 @@ function createGlCards(canvas) {
     ),
   );
   gl.uniform1f(uniforms.power, SQUIRCLE);
-  gl.uniform1f(uniforms.inset, INSET);
   const texture = gl.createTexture();
   const sheetSide = SHEETS.find((side) => side <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) ?? 2048;
   let cells = [];
@@ -232,12 +268,13 @@ function createGlCards(canvas) {
         const inner = [x + GUTTER, y + GUTTER, width - GUTTER * 2, height - GUTTER * 2];
         context.drawImage(image, ...inner);
         const paper = paperOf(context, ...inner);
+        const inset = sitsOnMargin(context, ...inner, paper) ? INSET : 1;
         context.fillStyle = `rgb(${paper.map((value) => Math.round(value * 255)).join(' ')})`;
         context.fillRect(x, y, width, GUTTER);
         context.fillRect(x, y + height - GUTTER, width, GUTTER);
         context.fillRect(x, y, GUTTER, height);
         context.fillRect(x + width - GUTTER, y, GUTTER, height);
-        return { box: inner.map((value) => value / sheetSide), paper };
+        return { box: inner.map((value) => value / sheetSide), paper, inset };
       });
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
@@ -267,6 +304,7 @@ function createGlCards(canvas) {
         gl.uniform2f(uniforms.place, card.x, card.y);
         gl.uniform4f(uniforms.cell, ...cell.box);
         gl.uniform3f(uniforms.paper, ...cell.paper);
+        gl.uniform1f(uniforms.inset, cell.inset);
         gl.drawElements(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0);
       }
     },
