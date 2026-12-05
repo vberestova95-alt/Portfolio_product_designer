@@ -135,7 +135,7 @@ function getPageMetadata(pathname, currentCaseStudy, petCaseStudy, meta) {
     };
   }
 
-  // On vberestova.com the landing is the home, and keeps its title and
+  // On vseisele.site the landing is the home, and keeps its title and
   // description: a product designer, not "AI Portfolio" (user, 2026-12-05).
   if (LISTING_PATHS.has(pathname)) {
     return AI_ONLY_MODE
@@ -294,7 +294,7 @@ export function App() {
     const openGraphDescription = document.querySelector('meta[property="og:description"]');
     const openGraphUrl = document.querySelector('meta[property="og:url"]');
     const siteOrigin =
-      typeof window === 'undefined' ? 'https://vberestova.com' : window.location.origin;
+      typeof window === 'undefined' ? 'https://vseisele.site' : window.location.origin;
     const canonicalPath = AI_ONLY_MODE && pathname === AI_PORTFOLIO_PATH ? '/' : pathname;
     const canonicalUrl = `${siteOrigin}${canonicalPath}`;
 

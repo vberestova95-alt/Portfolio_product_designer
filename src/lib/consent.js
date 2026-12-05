@@ -17,7 +17,7 @@ export const DENIED = 'denied';
 
 // The standalone case build has no /privacy route of its own.
 export const PRIVACY_HREF =
-  import.meta.env.VITE_CASE_ONLY === 'true' ? 'https://vberestova.com/privacy' : '/privacy';
+  import.meta.env.VITE_CASE_ONLY === 'true' ? 'https://vseisele.site/privacy' : '/privacy';
 
 /* GRANTED, DENIED, or null while the visitor has not answered. */
 export function readConsent() {

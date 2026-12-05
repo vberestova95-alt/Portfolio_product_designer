@@ -30,7 +30,7 @@ import {
 } from './_lib/keys.js';
 import { isConfigured, pipeline } from './_lib/redis.js';
 
-const ALLOWED_HOSTS = (process.env.ANALYTICS_HOSTS || 'vberestova.com,www.vberestova.com')
+const ALLOWED_HOSTS = (process.env.ANALYTICS_HOSTS || 'vseisele.site,www.vseisele.site')
   .split(',')
   .map((host) => host.trim())
   .filter(Boolean);

@@ -109,9 +109,9 @@ if (target.metadata) {
 if (target.metadata || target.sitemap) {
   await writeCrawlerFiles(target)
 }
-// public/CNAME points GitHub Pages at vberestova.com: kept by a target that
+// public/CNAME points GitHub Pages at vseisele.site: kept by a target that
 // publishes there (the AI portfolio, since 2026-12-05), dropped by any other.
-if (target.origin !== 'https://vberestova.com') {
+if (target.origin !== 'https://vseisele.site') {
   await rm(new URL('CNAME', distDirectory), { force: true })
 }
 console.log(

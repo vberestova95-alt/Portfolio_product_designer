@@ -1,7 +1,7 @@
 /*
  * One build, two deploys.
  *
- * The default target is the full portfolio on vberestova.com. index.html and
+ * The default target is the full portfolio on vseisele.site. index.html and
  * everything in public/ already carry its values, so that target needs no
  * rewriting after a build — what ships is what is committed.
  *
@@ -21,7 +21,7 @@
 
 const portfolio = {
   id: 'portfolio',
-  origin: 'https://vberestova.com',
+  origin: 'https://vseisele.site',
   /*
    * Routes that get a pre-rendered index.html so a direct hit or a shared link
    * resolves without the host rewriting it. Pet Injection Tracker is
@@ -67,7 +67,7 @@ const petInjectionTracker = {
 }
 
 /*
- * The AI portfolio is the site on vberestova.com since 2026-12-05 (the
+ * The AI portfolio is the site on vseisele.site since 2026-12-05 (the
  * previous full portfolio is archived in its own repository). Routes are the
  * cases its list and cards open (keep in step with App.jsx), the concepts
  * archive and the privacy page, plus the old addresses that still resolve:
@@ -76,7 +76,7 @@ const petInjectionTracker = {
  */
 const aiPortfolioSite = {
   id: 'ai-portfolio',
-  origin: 'https://vberestova.com',
+  origin: 'https://vseisele.site',
   outDir: 'dist-ai',
   routes: [
     'ai-portfolio',
