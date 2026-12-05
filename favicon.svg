@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- The AI site's frosted glass cube on its grey paper, lit from the top
+       left, with the site's blue caught in its right face (user, 2026-12-05). -->
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#EEF1F1" />
+      <stop offset="1" stop-color="#D6DCDC" />
+    </linearGradient>
+    <linearGradient id="top" x1="20" y1="12" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#E9EDF4" />
+    </linearGradient>
+    <linearGradient id="left" x1="12" y1="24" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C8CFDA" />
+      <stop offset="1" stop-color="#9BA5B6" />
+    </linearGradient>
+    <linearGradient id="right" x1="52" y1="24" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6F8BFF" />
+      <stop offset="0.55" stop-color="#2550FF" />
+      <stop offset="1" stop-color="#1A33B8" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#paper)" />
+  <ellipse cx="32" cy="55" rx="15" ry="3" fill="#0B0C0C" opacity="0.12" />
+  <path d="M32 10.5 52.5 21.5 32 32.5 11.5 21.5Z" fill="url(#top)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" />
+  <path d="M11.5 21.5 32 32.5V54L11.5 43Z" fill="url(#left)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" />
+  <path d="M52.5 21.5 32 32.5V54L52.5 43Z" fill="url(#right)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" />
+  <path d="M36.5 38.5 47.5 32.5" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" />
+  <circle cx="24" cy="20" r="2.4" fill="#FFFFFF" />
+</svg>
