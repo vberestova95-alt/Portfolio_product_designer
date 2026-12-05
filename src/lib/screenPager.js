@@ -2,8 +2,8 @@
  * Screen-at-a-time scrolling for the AI subdomain's home: one turn of the
  * wheel or trackpad moves to the next block (or back to the last), each
  * landing at the top of the screen. A block taller than the screen scrolls
- * as usual until its own end, and only then hands on. Touch screens keep
- * the browser's own snapping (aiConcept.css), which follows a swipe better.
+ * as usual until its own end, and only then hands on. Touch screens scroll
+ * freely, with no snapping (aiConcept.css).
  *
  * attachScreenPager(getBlocks) → cleanup. `getBlocks` returns the blocks in
  * page order; it is asked on every turn, as they change with the view.

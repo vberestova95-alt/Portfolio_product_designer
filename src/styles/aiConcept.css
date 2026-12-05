@@ -273,7 +273,12 @@ button.ai-pill {
   padding: 140px var(--ai-gutter) 40px;
 }
 
+/* On a wide screen the list stops growing, so each case's pitch stays near
+   its title rather than across the screen (feedback on a 27" monitor,
+   2026-12-05). */
 .ai-list__rows {
+  width: 100%;
+  max-width: 1360px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -366,7 +371,7 @@ button.ai-pill {
 }
 
 .ai-list__description {
-  font-size: 13px;
+  font-size: clamp(13px, 0.35vw + 9px, 16px);
   line-height: 1.5;
   color: var(--ai-mute);
 }
@@ -586,20 +591,11 @@ button.ai-pill {
 }
 
 /*
- * On the subdomain the page stops at every screen: the first, then each
- * block. With a wheel lib/screenPager.js moves it; on touch, the browser's
- * own snapping.
+ * On the subdomain a wheel moves the page a screen at a time
+ * (lib/screenPager.js). Touch screens scroll freely: snapping to blocks
+ * taller than the screen pulled the page out from under the finger
+ * (feedback, 2026-12-05).
  */
-@media (pointer: coarse) {
-  html.ai-snap {
-    scroll-snap-type: y mandatory;
-  }
-
-  html.ai-snap .ai-hero,
-  html.ai-snap .ai-more {
-    scroll-snap-align: start;
-  }
-}
 
 .ai-more__head {
   display: flex;
@@ -779,8 +775,7 @@ button.ai-pill {
 
 /*
  * On a phone the blocks are as tall as what they hold, not a screen each,
- * and sit closer (user, 2026-12-05); the page snaps to a block only when
- * it comes near one.
+ * and sit closer (user, 2026-12-05).
  */
 @media (max-width: 760px) {
   .ai-more {
@@ -841,12 +836,6 @@ button.ai-pill {
 
   .ai-game__cup {
     width: 180px;
-  }
-}
-
-@media (max-width: 760px) and (pointer: coarse) {
-  html.ai-snap {
-    scroll-snap-type: y proximity;
   }
 }
 
