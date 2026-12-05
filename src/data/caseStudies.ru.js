@@ -3,12 +3,25 @@ import dsPluginsChangelog from '../assets/cases/ds-plugins-changelog.webp';
 import dsPluginsManager from '../assets/cases/ds-plugins-manager.webp';
 import dsPluginsManagerBatch from '../assets/cases/ds-plugins-manager-batch.webp';
 import dsPluginsFoundation from '../assets/cases/ds-plugins-foundation.webp';
-import designCringeScore from '../assets/cases/design-cringe-score.jpg';
 import designCringeLanding from '../assets/cases/design-cringe-landing.jpg';
 import designCringeCategories from '../assets/cases/design-cringe-categories.jpg';
 import designCringeIssues from '../assets/cases/design-cringe-issues.jpg';
 import designCringeMobileBad from '../assets/cases/design-cringe-mobile-bad.jpg';
 import designCringeMobileClean from '../assets/cases/design-cringe-mobile-clean.jpg';
+import cringeV2Cover from '../assets/cases/design-cringe/cover.webp';
+import cringeV2Home from '../assets/cases/design-cringe/01-glavnaya-fioletovaya.webp';
+import cringeV2Levels from '../assets/cases/design-cringe/02-personazhi-urovni.webp';
+import cringeV2Loading from '../assets/cases/design-cringe/03-zagruzka-ruletka.webp';
+import cringeV2Horror from '../assets/cases/design-cringe/04-rezultat-uzhas.webp';
+import cringeV2Hmm from '../assets/cases/design-cringe/05-rezultat-srednij.webp';
+import cringeV2Progress from '../assets/cases/design-cringe/06-unikalnye-progressy.webp';
+import cringeV2ShareCards from '../assets/cases/design-cringe/07-share-cards.webp';
+import cringeV2Stop from '../assets/cases/design-cringe/08-dialog-ostanovit.webp';
+import cringeV2Overheated from '../assets/cases/design-cringe/09-oshibka-peregrelsya.webp';
+import cringeV2Offline from '../assets/cases/design-cringe/10-oshibka-net-interneta.webp';
+import cringeV2NotFound from '../assets/cases/design-cringe/11-oshibka-ne-najden.webp';
+import cringeV2Broken from '../assets/cases/design-cringe/12-oshibka-obshchaya.webp';
+import cringeV2Kit from '../assets/cases/design-cringe/13-ui-kit-cast.webp';
 import redesignVideo from '../assets/redesign-cards.mp4';
 import betboomCaseHero from '../assets/betboom-case-hero.png';
 import betboomFeaturedDesktop from '../assets/cases/betboom-featured-desktop.png';
@@ -1581,18 +1594,18 @@ export const designCringeCaseStudy = {
   hero: {
     title: 'Дизайн-кринжометр',
     description:
-      'Вставляешь ссылку — получаешь процент кринжа и список того, что именно не так. Инструмент дизайн-ревью, который измеряет отрисованную страницу, а не гадает. Собран и запущен за неделю.',
+      'Вставляешь ссылку — получаешь процент кринжа и список того, что именно не так. Инструмент дизайн-ревью, который измеряет отрисованную страницу, а не гадает: сначала запущен за неделю, потом пересобран вокруг войлочных персонажей и понятных экранов ошибок.',
     meta: 'Сайд-проект / Инструмент для дизайнеров',
     image: {
-      src: designCringeScore,
-      alt: 'Результат кринжометра: 73% у перегруженного интернет-магазина',
+      src: cringeV2Cover,
+      alt: 'Два экрана кринжометра: фиолетовая главная с войлочным персонажем и рулеткой и результат 90 % с красным персонажем и линейкой',
     },
     stats: [
       { value: '29', label: 'правил в 9 категориях' },
-      { value: '88', label: 'автотестов' },
-      { value: '1 неделя', label: 'от плана до живого сайта' },
+      { value: '10', label: 'экранов ошибок вместо сырого текста сервера' },
+      { value: '25 КБ', label: 'JS после перехода на Preact, было 196' },
     ],
-    points: ['React', 'Playwright', 'AWS Lambda', 'Tilda'],
+    points: ['Preact', 'Playwright', 'AWS Lambda', 'Tilda', 'Figma'],
   },
   sections: [
     {
@@ -1768,6 +1781,288 @@ export const designCringeCaseStudy = {
           items: [
             'Работает на designecringe.com.',
             'Следующая задача — калибровка: олдскульный сайт пока может набрать меньше, чем современный, который лучше прячет свои проблемы.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'redesign',
+      navLabel: 'Редизайн',
+      title: 'Редизайн: дать инструменту характер',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'Первый интерфейс был простым. Когда сервер падал, человек видел его сырой английский текст ошибки.',
+            'У редизайна было две задачи: сделать инструмент приятным и запоминающимся и превратить каждую ошибку в понятный экран.',
+          ],
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'text',
+              heading: 'Одно ограничение',
+              paragraphs: [
+                'Бэкенд не трогаем. Новый виджет работает на прежнем API и выкладывается заменой одного блока в Tilda.',
+              ],
+            },
+            {
+              type: 'list',
+              heading: 'Свой визуальный язык',
+              items: [
+                'Тёмная тема',
+                'Unbounded для заголовков, Onest для текста',
+                'Мотив «шва»: пунктирная строчка по краю карточек и кнопок, как у шитой игрушки',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'phoneRow',
+          items: [
+            {
+              src: cringeV2Home,
+              alt: 'Главная: фиолетовый войлочный персонаж с рулеткой просит адрес сайта',
+              caption: 'Главная: фиолетовый герой с рулеткой',
+            },
+            {
+              src: cringeV2Loading,
+              alt: 'Загрузка: рулетка отсчитывает секунды, бусины на нитке отмечают шаги проверки',
+              caption: 'Загрузка: таймер, а не выдуманный процент',
+            },
+            {
+              src: cringeV2Stop,
+              alt: 'Диалог «Остановить проверку?» с кнопками «Пусть домеряет» и «Остановить»',
+              caption: 'Перед остановкой проверки — вопрос',
+            },
+          ],
+          caption: 'Экраны работающего виджета на тестовых ответах сервера.',
+        },
+      ],
+    },
+    {
+      id: 'characters',
+      navLabel: 'Персонажи',
+      title: 'Пять уровней — пять войлочных персонажей',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'У каждого уровня кринжа свой войлочный персонаж, цвет и фраза, поэтому число читается как эмоция.',
+          ],
+        },
+        {
+          type: 'imageBand',
+          label: 'Уровни',
+          media: {
+            type: 'image',
+            src: cringeV2Levels,
+            alt: 'Пять войлочных персонажей уровней: «Чисто», «Почти норм», «Хмм…», «Кринж» и «Ужас», у каждого своя фраза',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'От «чисто» до «ужаса»',
+              items: [
+                '«Чисто», 0–20 %, зелёный: «Даже придраться не к чему»',
+                '«Почти норм», 21–40 %, голубой: «Ну… жить можно»',
+                '«Хмм…», 41–60 %, оранжевый: «Есть вопросики»',
+                '«Кринж», 61–80 %, розовый: «Это я не скоро развижу»',
+                '«Ужас», 81–100 %, красный: «Шерсть дыбом»',
+              ],
+            },
+            {
+              type: 'text',
+              heading: 'Откуда они',
+              paragraphs: [
+                'Ещё пять персонажей живут на экранах ошибок, а фиолетовый с рулеткой — главный герой.',
+                'Изображения сгенерированы в Figma AI по нашему описанию, фон вырезан отдельно.',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'phonePair',
+          items: [
+            {
+              type: 'image',
+              src: cringeV2Horror,
+              alt: 'Результат: 90 % кринжа, красный колючий персонаж и линейка с булавкой в красной зоне',
+            },
+            {
+              type: 'image',
+              src: cringeV2Hmm,
+              alt: 'Результат: 45 % кринжа, оранжевый персонаж и линейка с булавкой в оранжевой зоне',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'progress',
+      navLabel: 'Прогрессы',
+      title: 'Свои индикаторы прогресса',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'Вместо стандартных спиннеров и полосок у каждого ожидания свой индикатор на том же языке войлока и ниток.',
+          ],
+        },
+        {
+          type: 'featureMedia',
+          media: {
+            src: cringeV2Progress,
+            alt: 'Шесть индикаторов прогресса: рулетка, линейка с зонами, строчка, бусины на нитке, клубок и войлочный скелетон',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'Шесть индикаторов',
+              items: [
+                'Рулетка — таймер загрузки',
+                'Линейка с цветными зонами и булавкой — итоговая оценка',
+                'Строчка — полосы категорий, которые прошиваются слева направо',
+                'Бусины на нитке — шаги проверки',
+                'Клубок — отсчёт до автоповтора',
+                'Войлочный скелетон — заготовка экрана, пока данные грузятся',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'noteCard',
+          title: 'Почему таймер, а не процент',
+          paragraphs: [
+            'Сервер не сообщает прогресс. Поэтому рулетка отсчитывает секунды, а не показывает выдуманный процент.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'errors',
+      navLabel: 'Ошибки',
+      title: 'Ошибки как часть характера',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            '10 видов экранов-заглушек вместо сырых ошибок сервера: «Не могу найти сайт», «Перегрелся» с автоповтором, «Нет интернета», «Сайт слишком большой», «Что-то пошло не так», «Сервер не отвечает» и другие.',
+            'У каждого свой персонаж, цвет и понятное действие.',
+          ],
+        },
+        {
+          type: 'phoneRow',
+          items: [
+            {
+              src: cringeV2Overheated,
+              alt: 'Ошибка «Я перегрелся»: оранжевый персонаж со льдом и отсчёт до повтора',
+              caption: 'Перегрелся: повторит сам',
+            },
+            {
+              src: cringeV2Offline,
+              alt: 'Ошибка «Пропал интернет»: фиолетовый персонаж держит выдернутый провод',
+              caption: 'Нет интернета: продолжит, когда связь вернётся',
+            },
+            {
+              src: cringeV2NotFound,
+              alt: 'Ошибка «Не могу найти этот сайт»: голубой персонаж с картой и подсвеченный адрес с опечаткой',
+              caption: 'Сайт не найден: подсказывает опечатку',
+            },
+            {
+              src: cringeV2Broken,
+              alt: 'Ошибка «Что-то пошло не так»: зелёный персонаж с пластырем и кнопка «Ещё раз»',
+              caption: 'Что-то пошло не так: ещё раз',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'share',
+      navLabel: 'Поделиться',
+      title: 'Результат, которым хочется поделиться',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'Картинка «Поделиться» 4:5 с результатом — для чата или сторис. Собирается прямо в браузере, у каждого уровня свой цвет.',
+          ],
+        },
+        {
+          type: 'imageBand',
+          variant: 'bare',
+          label: 'Своя карточка на каждый уровень',
+          media: {
+            type: 'image',
+            src: cringeV2ShareCards,
+            alt: 'Пять карточек «Поделиться» — от 10 % на зелёном до 92 % на красном, у каждой персонаж и фраза своего уровня',
+          },
+        },
+      ],
+    },
+    {
+      id: 'quality',
+      navLabel: 'Качество',
+      title: 'Доступность и инженерия',
+      parts: [
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'Доступность',
+              items: [
+                'Контраст текста на картинках «Поделиться» — от 7.8:1 до 11.5:1',
+                'Автоматическая проверка axe по WCAG 2.2 AA — без нарушений на проверенных экранах',
+                'Режим без анимаций',
+                'Фокус и Esc в диалогах',
+              ],
+            },
+            {
+              type: 'list',
+              heading: 'Инженерия',
+              items: [
+                'Фронтенд перевели с React на Preact: JS 196 КБ → 25 КБ, поэтому весь виджет помещается в блок Tilda',
+                '207 юнит-тестов и около 500 автотестов в браузере на тестовых ответах сервера',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'featureMedia',
+          label: 'UI kit v2: все персонажи',
+          media: {
+            src: cringeV2Kit,
+            alt: 'Все персонажи из UI kit v2: фиолетовый герой, пять персонажей уровней и пять для экранов ошибок',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'text',
+              heading: 'Как работали',
+              paragraphs: [
+                'Редизайн вёл оркестратор с командой ИИ-агентов: разработчик, дизайнер, тестировщик, сверка дизайна и редактор текстов.',
+                'Направление, выбор стиля и персонажей, приоритеты и все продуктовые решения — мои.',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'noteCard',
+          title: 'Где редизайн сейчас',
+          items: [
+            'Готов к выкладке на скрытую тестовую страницу Tilda, на основной сайт ещё не выложен.',
+            'Дальше — проверки на реальных телефонах. Компьютерная версия собрана: две колонки, персонаж слева.',
           ],
         },
       ],

@@ -3,12 +3,25 @@ import dsPluginsChangelog from '../assets/cases/ds-plugins-changelog.webp';
 import dsPluginsManager from '../assets/cases/ds-plugins-manager.webp';
 import dsPluginsManagerBatch from '../assets/cases/ds-plugins-manager-batch.webp';
 import dsPluginsFoundation from '../assets/cases/ds-plugins-foundation.webp';
-import designCringeScore from '../assets/cases/design-cringe-score.jpg';
 import designCringeLanding from '../assets/cases/design-cringe-landing.jpg';
 import designCringeCategories from '../assets/cases/design-cringe-categories.jpg';
 import designCringeIssues from '../assets/cases/design-cringe-issues.jpg';
 import designCringeMobileBad from '../assets/cases/design-cringe-mobile-bad.jpg';
 import designCringeMobileClean from '../assets/cases/design-cringe-mobile-clean.jpg';
+import cringeV2Cover from '../assets/cases/design-cringe/cover.webp';
+import cringeV2Home from '../assets/cases/design-cringe/01-glavnaya-fioletovaya.webp';
+import cringeV2Levels from '../assets/cases/design-cringe/02-personazhi-urovni.webp';
+import cringeV2Loading from '../assets/cases/design-cringe/03-zagruzka-ruletka.webp';
+import cringeV2Horror from '../assets/cases/design-cringe/04-rezultat-uzhas.webp';
+import cringeV2Hmm from '../assets/cases/design-cringe/05-rezultat-srednij.webp';
+import cringeV2Progress from '../assets/cases/design-cringe/06-unikalnye-progressy.webp';
+import cringeV2ShareCards from '../assets/cases/design-cringe/07-share-cards.webp';
+import cringeV2Stop from '../assets/cases/design-cringe/08-dialog-ostanovit.webp';
+import cringeV2Overheated from '../assets/cases/design-cringe/09-oshibka-peregrelsya.webp';
+import cringeV2Offline from '../assets/cases/design-cringe/10-oshibka-net-interneta.webp';
+import cringeV2NotFound from '../assets/cases/design-cringe/11-oshibka-ne-najden.webp';
+import cringeV2Broken from '../assets/cases/design-cringe/12-oshibka-obshchaya.webp';
+import cringeV2Kit from '../assets/cases/design-cringe/13-ui-kit-cast.webp';
 import betboomShowcaseEntryPoint from '../assets/cases/betboom/showcase-entry-point.webp';
 import betboomShowcaseTasksPoster from '../assets/cases/betboom/showcase-tasks-poster.webp';
 import betboomShowcaseTasksWebm from '../assets/cases/betboom/showcase-tasks.webm';
@@ -2500,18 +2513,18 @@ export const designCringeCaseStudy = {
   hero: {
     title: 'Design Cringe-meter',
     description:
-      'Paste a link, get a cringe percentage and a list of exactly what is wrong. A design review tool that measures the rendered page instead of guessing, built and shipped in a week.',
+      'Paste a link, get a cringe percentage and a list of exactly what is wrong. A design review tool that measures the rendered page instead of guessing: first shipped in a week, then redesigned around felt characters and friendly error screens.',
     meta: 'Side project / Design tooling',
     image: {
-      src: designCringeScore,
-      alt: 'Cringe-meter result: 73% for an overloaded e-commerce site',
+      src: cringeV2Cover,
+      alt: 'Two cringe-meter screens: the purple home with a felt character holding a tape measure, and a 90% result with a red character and the ruler',
     },
     stats: [
       { value: '29', label: 'rules across 9 categories' },
-      { value: '88', label: 'automated tests' },
-      { value: '1 week', label: 'from plan to a live site' },
+      { value: '10', label: 'error screens instead of raw server text' },
+      { value: '25 KB', label: 'of JS after moving to Preact, down from 196' },
     ],
-    points: ['React', 'Playwright', 'AWS Lambda', 'Tilda'],
+    points: ['Preact', 'Playwright', 'AWS Lambda', 'Tilda', 'Figma'],
   },
   sections: [
     {
@@ -2687,6 +2700,288 @@ export const designCringeCaseStudy = {
           items: [
             'Live at designecringe.com.',
             'Calibration is the next job: an old-school site can still score lower than a modern one that hides its problems better.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'redesign',
+      navLabel: 'Redesign',
+      title: 'Redesign: Give It a Character',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'The first interface was plain. When the server failed, people saw its raw English error text.',
+            'The redesign had two jobs: make the tool pleasant and memorable, and turn every failure into a screen a person understands.',
+          ],
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'text',
+              heading: 'One constraint',
+              paragraphs: [
+                'The backend stays untouched. The new widget runs on the same API and goes live by swapping one block in Tilda.',
+              ],
+            },
+            {
+              type: 'list',
+              heading: 'A visual language of its own',
+              items: [
+                'A dark theme',
+                'Unbounded for headings, Onest for text',
+                'A seam motif: a dashed stitch along cards and buttons, like on a sewn toy',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'phoneRow',
+          items: [
+            {
+              src: cringeV2Home,
+              alt: 'Home: a purple felt character with a tape measure asks for a site address',
+              caption: 'Home: the purple hero with a tape measure',
+            },
+            {
+              src: cringeV2Loading,
+              alt: 'Loading: a tape measure counts seconds, beads on a thread mark the check steps',
+              caption: 'Loading: a timer, not a made-up percentage',
+            },
+            {
+              src: cringeV2Stop,
+              alt: 'Dialog “Stop the check?” with “Let it finish” and “Stop” buttons',
+              caption: 'Stopping a check asks first',
+            },
+          ],
+          caption: 'The interface is in Russian. Screens from the working widget on mocked server answers.',
+        },
+      ],
+    },
+    {
+      id: 'characters',
+      navLabel: 'Characters',
+      title: 'Five Levels, Five Felt Characters',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'Each level of cringe has its own felt character, colour and line, so the number reads as a feeling.',
+          ],
+        },
+        {
+          type: 'imageBand',
+          label: 'Levels',
+          media: {
+            type: 'image',
+            src: cringeV2Levels,
+            alt: 'Five felt characters for the levels: Clean, Almost OK, Hmm…, Cringe and Horror, each with its line',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'From clean to horror',
+              items: [
+                'Clean, 0–20%, green: “Nothing to pick at”',
+                'Almost OK, 21–40%, blue: “Well… you can live with it”',
+                'Hmm…, 41–60%, orange: “Some questions here”',
+                'Cringe, 61–80%, pink: “This will take a while to unsee”',
+                'Horror, 81–100%, red: “Fur on end”',
+              ],
+            },
+            {
+              type: 'text',
+              heading: 'Where they come from',
+              paragraphs: [
+                'Five more characters live on the error screens, and the purple one with a tape measure is the main hero.',
+                'The images were generated in Figma AI from our descriptions; backgrounds were cut out separately.',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'phonePair',
+          items: [
+            {
+              type: 'image',
+              src: cringeV2Horror,
+              alt: 'Result: 90% cringe, the red spiky character and the ruler with its pin in the red zone',
+            },
+            {
+              type: 'image',
+              src: cringeV2Hmm,
+              alt: 'Result: 45% cringe, the orange character and the ruler with its pin in the orange zone',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'progress',
+      navLabel: 'Progress',
+      title: 'Progress Indicators of Its Own',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'Instead of standard spinners and bars, every wait got an indicator in the same felt-and-thread language.',
+          ],
+        },
+        {
+          type: 'featureMedia',
+          media: {
+            src: cringeV2Progress,
+            alt: 'Six progress indicators: tape measure, ruler with zones, stitch, beads on a thread, yarn ball and felt skeleton',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'Six indicators',
+              items: [
+                'Tape measure: the loading timer',
+                'Ruler with coloured zones and a pin: the final score',
+                'Stitch: category bars sewn from left to right',
+                'Beads on a thread: the steps of the check',
+                'Yarn ball: the countdown to an automatic retry',
+                'Felt skeleton: the screen’s outline while data loads',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'noteCard',
+          title: 'Why a timer, not a percentage',
+          paragraphs: [
+            'The server does not report its progress. So the tape measure counts seconds instead of showing a made-up percentage.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'errors',
+      navLabel: 'Errors',
+      title: 'Errors as Part of the Character',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            '10 kinds of error screens replace the raw server text: “Can’t find the site”, “Overheated” with an automatic retry, “No internet”, “Site too big”, “Something went wrong”, “Server is not responding” and others.',
+            'Each has its own character, colour and a clear action.',
+          ],
+        },
+        {
+          type: 'phoneRow',
+          items: [
+            {
+              src: cringeV2Overheated,
+              alt: 'Error “I overheated”: an orange character with an ice pack and a countdown to the retry',
+              caption: 'Overheated: retries on its own',
+            },
+            {
+              src: cringeV2Offline,
+              alt: 'Error “The internet is gone”: a purple character holding an unplugged cable',
+              caption: 'No internet: carries on once it is back',
+            },
+            {
+              src: cringeV2NotFound,
+              alt: 'Error “I can’t find this site”: a blue character with a map and the mistyped address highlighted',
+              caption: 'Site not found: points at the typo',
+            },
+            {
+              src: cringeV2Broken,
+              alt: 'Error “Something went wrong”: a green character with a plaster and a “Once more” button',
+              caption: 'Something went wrong: try again',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'share',
+      navLabel: 'Share',
+      title: 'A Result to Share',
+      parts: [
+        {
+          type: 'richTextLead',
+          paragraphs: [
+            'A 4:5 share image with the result, for a chat or stories. It is drawn right in the browser, and each level has its own colour.',
+          ],
+        },
+        {
+          type: 'imageBand',
+          variant: 'bare',
+          label: 'One card per level',
+          media: {
+            type: 'image',
+            src: cringeV2ShareCards,
+            alt: 'Five share cards from 10% on green to 92% on red, each with its level’s character and line',
+          },
+        },
+      ],
+    },
+    {
+      id: 'quality',
+      navLabel: 'Quality',
+      title: 'Accessibility and Engineering',
+      parts: [
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'list',
+              heading: 'Accessibility',
+              items: [
+                'Text contrast on the share images from 7.8:1 to 11.5:1',
+                'An automated axe check against WCAG 2.2 AA, with no violations on the screens checked',
+                'A mode without animation',
+                'Focus and Esc in dialogs',
+              ],
+            },
+            {
+              type: 'list',
+              heading: 'Engineering',
+              items: [
+                'The frontend moved from React to Preact: JS went from 196 KB to 25 KB, so the whole widget fits into a Tilda block',
+                '207 unit tests and about 500 browser tests on mocked server answers',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'featureMedia',
+          label: 'UI kit v2: the whole cast',
+          media: {
+            src: cringeV2Kit,
+            alt: 'The full cast from UI kit v2: the purple hero, five level characters and five for the error screens',
+          },
+        },
+        {
+          type: 'blocks',
+          blocks: [
+            {
+              type: 'text',
+              heading: 'How I worked',
+              paragraphs: [
+                'An orchestrator ran the redesign with a team of AI agents: developer, designer, tester, design check and copy editor.',
+                'The direction, the style and the characters, the priorities and every product decision were mine.',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'noteCard',
+          title: 'Where the redesign is now',
+          items: [
+            'Ready for a hidden test page in Tilda; not on the main site yet.',
+            'Next: checks on real phones. The desktop version is built: two columns, the character on the left.',
           ],
         },
       ],
