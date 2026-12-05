@@ -32,7 +32,7 @@
  * desktop, the full row on a phone), and a few more are kept empty for air.
  */
 
-const WORD = 'VLADISLAVA BERESTOVA · PRODUCT DESIGNER ';
+const WORD = 'VLADISLAVA EISELE · PRODUCT DESIGNER ';
 const GROUND = '#06080d';
 
 /*

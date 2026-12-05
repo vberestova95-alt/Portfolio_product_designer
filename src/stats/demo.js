@@ -126,7 +126,7 @@ export function demoReport(rangeDays) {
       click_project: rank([['betboom-pass', 0.35], ['yandex-turkey', 0.2], ['cat-app', 0.16], ['kokoc-group', 0.13], ['iquoto', 0.09], ['design-concepts', 0.06], ['ai-projects', 0.07], ['ds-plugins', 0.04]], sessions),
       click_contact: rank([['linkedin', 0.42], ['email', 0.33], ['telegram', 0.25]], conversions * 0.7),
       click_social: rank([['dribbble', 0.05]], sessions),
-      click_download: rank([['Vladislava-Berestova-CV.pdf', 1]], conversions * 0.3),
+      click_download: rank([['Vladislava-Eisele-CV.pdf', 1]], conversions * 0.3),
       click_nav: rank([['/experience', 0.09], ['/ai-projects', 0.07], ['/design-concepts', 0.05]], sessions),
       click_outbound: rank([['apps.apple.com', 0.01], ['figma.com', 0.01]], sessions),
     },
@@ -157,7 +157,7 @@ export function demoLive() {
     { type: 'click', kind: 'project', id: 'betboom-pass', area: 'work-cards' },
     { type: 'contact_menu_open' },
     { type: 'click', kind: 'contact', id: 'linkedin', area: 'nav' },
-    { type: 'click', kind: 'download', id: 'Vladislava-Berestova-CV.pdf', area: 'footer' },
+    { type: 'click', kind: 'download', id: 'Vladislava-Eisele-CV.pdf', area: 'footer' },
     { type: 'pageview', referrer: 'www.linkedin.com/feed/' },
   ];
 
