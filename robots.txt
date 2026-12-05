@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vberestova.com/sitemap.xml
+Sitemap: https://vseisele.site/sitemap.xml
