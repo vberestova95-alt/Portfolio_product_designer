@@ -7346,6 +7346,43 @@ html.ai-site .site-topbar .nav-menu {
 }
 
 /*
+ * At the top of a page the plates stand in the header (EffectsPanel sets
+ * fx-panel--docked): placed on the page, so they scroll away with it, their
+ * middle on the logo's line and their edge on the header's right edge — a
+ * little lower than in the corner, 50px, to sit in the header's row. What
+ * they open drops below them (user, 2026-12-05).
+ */
+.fx-panel.fx-panel--docked {
+  position: absolute;
+  top: calc(var(--fx-dock-y, 38px) - 25px);
+  right: var(--fx-dock-right, 28px);
+  bottom: auto;
+  align-items: flex-start;
+}
+
+.fx-panel--docked .fx-panel__bar {
+  box-sizing: border-box;
+  height: 50px;
+  padding: 4px;
+}
+
+.fx-panel--docked .fx-panel__switch,
+.fx-panel--docked .fx-panel__open {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.fx-panel--docked .fx-panel__switch {
+  padding-left: 10px;
+}
+
+.fx-panel--docked .fx-panel__group > .fx-panel__sheet {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
+/*
  * On a phone the bar is the navigation bar: across the foot of the screen,
  * three even buttons — the effects, their settings and the menu that the
  * header gives up (user, 2026-12-05).
