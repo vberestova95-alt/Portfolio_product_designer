@@ -1,60 +1,133 @@
 /*
  * The mouse's mercury wake, across every page of the AI subdomain (user,
  * 2026-11-14, as mercury 2026-11-18): the same liquid as the comets in the
- * home's swirl (lib/aiSheen), and heavy as mercury is (user, 2026-11-18):
- * dense, slow to run, splitting as it moves and gathering into balls. A
- * round drop follows the pointer on a spring, lagging and running on a
- * little past where it stops; behind it a thread along a smooth curve, left
- * lying where it was drawn, that here and there pinches into a row of beads;
- * and on a quick move, balls thrown off that roll on, slow and are gone.
- * A drop that runs into one of the few beads of the home's swirl the swirl
- * offers (setWakeHosts, user 2026-11-18), or a bead that floats through the
- * wake, catches some on its edge and drags it along behind, drawn out into a
- * neck, until it tears away.
+ * home's swirl (lib/aiSheen), and heavy as mercury is (user, 2026-11-18).
+ * A round drop follows the pointer on a spring, lagging and running on a
+ * little past where it stops, and sheds mercury as it runs.
+ *
+ * What it sheds behaves as mercury does in the mercury lab the user brought
+ * (2026-11-18): small particles that push apart when crowded and pull
+ * together within reach — surface tension — so a thread left behind the drop
+ * pinches into beads by itself, beads that touch run together into balls,
+ * and the balls keep their momentum, slow and come to lie. The pointer plays
+ * with it: the drop shoves what it runs into and carries it along, and with
+ * the button held it gathers the mercury round it into one ball.
+ *
+ * On the home, a few beads of the swirl (setWakeHosts, user 2026-11-18) leak
+ * a little, one after another: a short run oozes off the back of a bead,
+ * hangs off its edge on a neck and tears away, free to play with. Mercury
+ * that runs into one of those beads catches on its edge and is dragged along
+ * behind until it tears away. The beads themselves move as they always have.
  * Held over the open cube at the bottom of the home (setWakeSink, user
  * 2026-11-18), the drop runs off into it, a ball at a time, drawn into the
  * opening, for as long as the pointer stays there.
+ * Over anything that takes a click — the header, the cases, a link, a
+ * button, a frame of the swirl, whatever shows the pointing hand — and over
+ * a block marked [data-no-wake] (the UI concepts and the open game), the drop
+ * ebbs away, sheds nothing and no bead leaks (user, 2026-11-18 and
+ * 2026-12-05). The balls already lying about stay to be played with, and thin
+ * away only over a [data-no-wake] block. A picture that zooms keeps the drop,
+ * and so does the open cube, which is poured into.
+ * The balls the drop leaves last about three minutes and thin away slowly;
+ * the drop rolls them on, and those that meet run together (user,
+ * 2026-12-05).
  * It lies over the page on a canvas of its own that takes no clicks, and
  * sleeps once everything has settled.
+ *
+ * How much mercury the drop leaves follows the visitor's setting on the
+ * effects panel (lib/effects), read every frame: none at all, or with the
+ * effects off, and the drop ebbs away as over a [data-no-wake] block.
  *
  * attachPearlWake() → cleanup. Nothing on touch screens, under
  * prefers-reduced-motion, or without WebGL.
  */
 import { createSheen } from './aiSheen.js';
+import { getEffects } from './effects.js';
 
-// How long the thread lasts behind the drop, in ms.
-const WAKE_MS = 1600;
 // The spring the drop follows the pointer on: its pull, and how much of its
 // speed it keeps each frame — a little under critical, so it just overshoots.
 // A heavier one drew the wake back into the pointer (user, 2026-11-18).
 const PULL = 0.16;
 const KEEP = 0.68;
-// How long a thrown ball lives, in ms, and how much speed it keeps a frame:
-// it keeps its shape to the last.
-const DROP_MS = 700;
-const DROP_KEEP = 0.9;
-// How far apart the beads the thread pinches into lie, in drop widths.
-const BEAD_GAP = 2.8;
-// Steps along the curve, in CSS pixels.
-const STEP = 3;
-// How long a drop hangs on a bead before it tears away, in ms, and how many
-// may hang at once.
-const STICK_MS = 3200;
-const STICK_MAX = 6;
-// How soon a bead may catch again once its drop has gone, in ms.
-const STICK_REST = 1000;
 // How often a ball runs off into the open cube, in ms.
 const POUR_MS = 55;
+// How hard the drop flings and shoves the mercury: a third of what it was,
+// so the mercury keeps close to the pointer's path (user, 2026-12-05).
+const SCATTER = 0.35;
+// A quick move throws a ball off now and then: how fast the drop must run,
+// in px a frame, how often at most, in ms, and how many particles make the
+// ball — few and full rather than a spray of beads (user, 2026-12-05).
+const THROW_SPEED = 16;
+const THROW_MS = 420;
+const THROW_SIZE = 4;
+// Where the mercury keeps away: anything that takes a click, and the
+// blocks that ask for it.
+const QUIET = 'header, .ai-more--cases, a, button, [role="button"], input, select, textarea, label, summary, [data-no-wake]';
+const CLEAR = '[data-no-wake]';
 
-// The beads the drops may catch on, { id, x, y, radius, dx, dy } in the
-// window's pixels, (dx, dy) the way each is moving, and when they were last
-// placed: a swirl that has stopped drawing leaves them stale.
+// The particles, after the mercury lab: they rest SPACE apart and pull on
+// each other out to REACH, both as a share of the page's drop size. The
+// forces are the lab's, which scale with the distances, so the liquid moves
+// at the same pace at any size.
+const SPACE = 0.4;
+const REACH = 2.85;
+const PUSH = 245;
+const TENSION = 15;
+// The XSPH-like viscosity that settles the balls without killing their run,
+// and the drag on every particle, per second: heavier than the lab's, light
+// enough that a ball rolls on a while (user, 2026-12-05).
+const VISCOSITY = 0.012;
+const DRAG = 1.4;
+// A particle's soft spot, in gaps across its radius: the lab's 52px spot on
+// its 13.6px gap.
+const SPOT = 1.9;
+const MAX_SPEED = 900;
+const MAX_PARTICLES = 160;
+const TICK = 1 / 60;
+// How long a particle lasts, in ms, and how long it then takes to thin away.
+// The drop's balls stay about three minutes, to be rolled about and run
+// together, then thin away slowly (user, 2026-12-05); what leaks from a bead
+// goes sooner.
+const LIFE_MS = 180000;
+const LIFE_FADE_MS = 20000;
+const LEAK_LIFE_MS = 5200;
+const FADE_MS = 500;
+// The drop sheds a clump of SHED_SIZE particles, one ball, every this many
+// particle gaps it runs: few balls, little mercury (user, 2026-12-05).
+const SHED_EVERY = 8;
+const SHED_SIZE = 3;
+// With the button held, the pull on the mercury round the pointer, per
+// second squared at the lab's size, and how far it reaches, in drop sizes.
+const GATHER = 7600;
+const GATHER_REACH = 4.5;
+
+// The leaks: one bead at a time, LEAK_MS long, a particle every LEAK_EVERY_MS,
+// and a pause between one bead's leak and the next.
+const LEAK_MS = 1000;
+const LEAK_EVERY_MS = 70;
+const LEAK_PAUSE_MS = [1800, 3200];
+// How long caught mercury hangs on a bead before it tears away, in ms; how
+// many particles one bead holds, and how many beads hold at once.
+const STICK_MS = [2200, 3400];
+const STICK_PER_HOST = 4;
+const STICK_HOSTS = 3;
+// How soon a bead may catch again once its mercury has gone, in ms.
+const STICK_REST = 1000;
+
+// The beads the mercury may catch on and leak from, { id, x, y, radius, dx,
+// dy } in the window's pixels, (dx, dy) the way each is moving, and when they
+// were last placed: a swirl that has stopped drawing leaves them stale.
 let hosts = [];
 let hostsAt = 0;
+// Wakes the wake when the swirl offers beads, so they leak with the mouse at rest.
+let wakeUp = null;
 
 export function setWakeHosts(list) {
   hosts = list;
   hostsAt = performance.now();
+  if (list.length) {
+    wakeUp?.();
+  }
 }
 
 // Where the mercury may be poured: { area() → the box the pointer pours
@@ -66,13 +139,26 @@ export function setWakeSink(next) {
   sink = next;
 }
 
-// A point `t` of the way along a Catmull-Rom curve through b and c.
-function along(a, b, c, d, t) {
-  const t2 = t * t;
-  const t3 = t2 * t;
-  const at = (p0, p1, p2, p3) =>
-    0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
-  return { x: at(a.x, b.x, c.x, d.x), y: at(a.y, b.y, c.y, d.y) };
+const between = ([low, high]) => low + Math.random() * (high - low);
+
+const within = (box, x, y) =>
+  Boolean(box) && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+
+// Whether the mercury keeps away from this point of the window: false, or
+// 'still' (no new mercury), or 'clear' (and what lies about thins away).
+function quietAt(x, y) {
+  const spot = document.elementFromPoint(x, y);
+  if (!spot) {
+    return false;
+  }
+  if (spot.closest(CLEAR)) {
+    return 'clear';
+  }
+  const cursor = getComputedStyle(spot).cursor;
+  if (cursor === 'zoom-in') {
+    return false;
+  }
+  return cursor === 'pointer' || spot.closest(QUIET) ? 'still' : false;
 }
 
 export function attachPearlWake() {
@@ -95,8 +181,7 @@ export function attachPearlWake() {
     zIndex: '60',
   });
   document.body.append(canvas);
-  // A thinner thread than the comets, tearing into drops where it thins, and
-  // drawn at full size on a finer mask, so its edge stays smooth. Rounded up
+  // Drawn at full size on a finer mask, so its edge stays smooth. Rounded up
   // to a ball on top and with no wet haze round it: mercury wets nothing, so
   // it meets the page only along a sharp rim it rolls under (user, 2026-11-18).
   const sheen = createSheen(canvas, { level: 0.42, solid: 0.97, side: 1024, scale: 1, dome: 1, spill: 0 });
@@ -106,95 +191,298 @@ export function attachPearlWake() {
   }
   sheen.resize();
 
-  const pointer = { x: 0, y: 0 };
+  // The soft spot every particle is drawn with, the lab's falloff.
+  const spot = document.createElement('canvas');
+  spot.width = 96;
+  spot.height = 96;
+  const spotContext = spot.getContext('2d');
+  const falloff = spotContext.createRadialGradient(48, 48, 0, 48, 48, 48);
+  falloff.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+  falloff.addColorStop(0.35, 'rgba(255, 255, 255, 0.52)');
+  falloff.addColorStop(0.7, 'rgba(255, 255, 255, 0.19)');
+  falloff.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  spotContext.fillStyle = falloff;
+  spotContext.fillRect(0, 0, 96, 96);
+
+  const pointer = { x: 0, y: 0, down: false };
   const head = { x: 0, y: 0, vx: 0, vy: 0 };
-  // The drop's recent path, { x, y, at, speed }, and the drops thrown off.
-  const path = [];
+  // The mercury, { x, y, vx, vy, born, life, stick }, velocities in px a
+  // second; `stick` is { id, angle, until } while it hangs on a bead. And
+  // the balls being poured into the open cube.
+  const particles = [];
   const drops = [];
-  // Drops caught on beads, { id, angle, x, y, vx, vy, size, at }, and when
-  // each bead last let one go.
-  const stuck = [];
+  // When each bead last let its mercury go, and the bead leaking now.
   const caught = new Map();
+  let leak = null;
+  let nextLeak = performance.now() + between(LEAK_PAUSE_MS);
+  let lastLeaked = null;
   let started = false;
   let thrown = 0;
   let poured = 0;
-  // How lively the liquid is: up at once with speed, ebbing away at rest.
+  let shed = 0;
+  // How lively the drop is: up at once with speed, ebbing away at rest.
   let energy = 0;
-  // How far the drop has run in all, so the beads stay where they were left.
-  let run = 0;
   let frame = 0;
+  let last = 0;
+  let spare = 0;
 
-  // Catches a drop at (x, y) on a bead it has run into, if one is free there.
-  function catchOn(x, y, size, now) {
-    if (now - hostsAt > 250 || stuck.length >= STICK_MAX) {
-      return false;
+  // The visitor's setting: 1 as designed, 0 for none.
+  const amount = () => {
+    const effects = getEffects();
+    return effects.on ? effects.mercury : 0;
+  };
+  const size = () => Math.min(window.innerWidth, window.innerHeight) * 0.03;
+  const fresh = (now) => now - hostsAt <= 250;
+
+  // Lets a particle thin away from now on, over `fade` ms.
+  function fadeOut(particle, now, fade) {
+    const age = now - particle.born;
+    if (particle.life - age > fade) {
+      particle.life = age + fade;
+      particle.fade = fade;
+    }
+  }
+
+  function add(x, y, vx, vy, now, life = LIFE_MS) {
+    if (particles.length >= MAX_PARTICLES * Math.max(1, amount())) {
+      // Full: the oldest lying ball starts to thin away to make room.
+      const oldest = particles.find((item) => item.life - (now - item.born) > 3000);
+      if (oldest) {
+        fadeOut(oldest, now, 3000);
+      }
+      return null;
+    }
+    const long = life === LIFE_MS;
+    const particle = {
+      x,
+      y,
+      vx,
+      vy,
+      born: now,
+      life: life * (long ? 0.9 + Math.random() * 0.2 : 0.8 + Math.random() * 0.45),
+      fade: long ? LIFE_FADE_MS : FADE_MS,
+      stick: null,
+    };
+    particles.push(particle);
+    return particle;
+  }
+
+  // A ball of `count` particles laid round a ring at their resting gap, so
+  // they neither fly apart nor need pulling together.
+  function ball(x, y, vx, vy, count, gap, now) {
+    const turn = Math.random() * Math.PI * 2;
+    const ring = gap / (2 * Math.sin(Math.PI / count));
+    for (let index = 0; index < count; index += 1) {
+      const angle = turn + (index / count) * Math.PI * 2;
+      add(x + Math.cos(angle) * ring, y + Math.sin(angle) * ring, vx, vy, now);
+    }
+  }
+
+  // Hangs a particle on a bead it has run into, if the bead has room.
+  function catchOn(particle, now) {
+    if (!fresh(now)) {
+      return;
     }
     for (const host of hosts) {
+      if (Math.hypot(particle.x - host.x, particle.y - host.y) > host.radius * 1.05) {
+        continue;
+      }
+      const holding = particles.filter((other) => other.stick?.id === host.id).length;
+      const held = new Set(particles.filter((other) => other.stick).map((other) => other.stick.id));
       if (
-        Math.hypot(x - host.x, y - host.y) > host.radius * 1.15 ||
-        stuck.some((drop) => drop.id === host.id) ||
+        holding >= STICK_PER_HOST ||
+        (!held.has(host.id) && held.size >= STICK_HOSTS) ||
         now - (caught.get(host.id) ?? -Infinity) < STICK_REST
       ) {
         continue;
       }
-      stuck.push({ id: host.id, angle: Math.atan2(y - host.y, x - host.x), x, y, vx: 0, vy: 0, size, at: now });
-      return true;
-    }
-    return false;
-  }
-
-  // Each caught drop hangs off its bead's edge and trails behind it, swaying
-  // on its neck; it tears away once its time is up or the bead has gone —
-  // missing for longer than a moment, as a bead passing behind the text is.
-  function hang(now) {
-    const fresh = now - hostsAt <= 250;
-    for (let index = stuck.length - 1; index >= 0; index -= 1) {
-      const drop = stuck[index];
-      const found = fresh ? hosts.find((item) => item.id === drop.id) : null;
-      if (found) {
-        drop.host = found;
-        drop.seen = now;
-      }
-      const host = drop.host;
-      if (!host || now - (drop.seen ?? drop.at) > 400 || now - drop.at > STICK_MS) {
-        drops.push({ x: drop.x, y: drop.y, vx: drop.vx * 0.5, vy: drop.vy * 0.5, size: drop.size, at: now });
-        caught.set(drop.id, now);
-        stuck.splice(index, 1);
-        continue;
-      }
-      drop.anchor = {
-        x: host.x + Math.cos(drop.angle) * host.radius * 0.7,
-        y: host.y + Math.sin(drop.angle) * host.radius * 0.7,
+      particle.stick = {
+        id: host.id,
+        angle: Math.atan2(particle.y - host.y, particle.x - host.x),
+        until: now + between(STICK_MS),
       };
-      const reach = host.radius * (0.85 + 0.3 * Math.sin((now - drop.at) / 420 + drop.id));
-      const sway = Math.sin((now - drop.at) / 610 + drop.id * 2) * host.radius * 0.25;
-      const target = {
-        x: drop.anchor.x - host.dx * reach - host.dy * sway,
-        y: drop.anchor.y - host.dy * reach + host.dx * sway,
-      };
-      drop.vx = (drop.vx + (target.x - drop.x) * 0.06) * 0.82;
-      drop.vy = (drop.vy + (target.y - drop.y) * 0.06) * 0.82;
-      drop.x += drop.vx;
-      drop.y += drop.vy;
+      return;
     }
   }
 
-  function step(now) {
+  // One bead at a time leaks a short run off its back, then the next.
+  function leakFrom(now, gap) {
+    if (!fresh(now) || !hosts.length) {
+      leak = null;
+      return;
+    }
+    if (!leak && now >= nextLeak) {
+      const pick = hosts.filter((host) => host.id !== lastLeaked);
+      const host = (pick.length ? pick : hosts)[Math.floor(Math.random() * (pick.length || hosts.length))];
+      leak = { id: host.id, until: now + LEAK_MS, next: now };
+      lastLeaked = host.id;
+    }
+    if (!leak) {
+      return;
+    }
+    const host = hosts.find((item) => item.id === leak.id);
+    if (!host || now > leak.until) {
+      leak = null;
+      nextLeak = now + between(LEAK_PAUSE_MS);
+      return;
+    }
+    while (leak.next <= now) {
+      leak.next += LEAK_EVERY_MS;
+      const back = Math.atan2(-host.dy, -host.dx) + (Math.random() - 0.5) * 0.5;
+      const particle = add(
+        host.x + Math.cos(back) * host.radius * 0.9,
+        host.y + Math.sin(back) * host.radius * 0.9,
+        Math.cos(back) * gap * 3,
+        Math.sin(back) * gap * 3,
+        now,
+        LEAK_LIFE_MS,
+      );
+      // It hangs on the edge a moment, so the run oozes off on a neck.
+      if (particle) {
+        particle.stick = { id: host.id, angle: back, until: now + 250 + Math.random() * 450 };
+      }
+    }
+  }
+
+  // The lab's forces between every pair within reach, then the pointer, the
+  // beads and the step itself.
+  function simulate(now, base) {
+    const gap = base * SPACE;
+    const reach = gap * REACH;
+    const scale = gap / 13.6;
+    const drag = Math.exp(-TICK * DRAG);
+    const count = particles.length;
+    for (const particle of particles) {
+      particle.vx *= drag;
+      particle.vy *= drag;
+      particle.fx = 0;
+      particle.fy = 0;
+    }
+    for (let i = 0; i < count; i += 1) {
+      const a = particles[i];
+      for (let k = i + 1; k < count; k += 1) {
+        const b = particles[k];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= reach * reach) {
+          continue;
+        }
+        const d = Math.sqrt(Math.max(d2, 0.02));
+        const nx = dx / d;
+        const ny = dy / d;
+        let force;
+        if (d < gap) {
+          force = (gap - d) * PUSH;
+        } else {
+          // Negative: they pull together, fading out at the edge of reach.
+          const t = (d - gap) / (reach - gap);
+          force = -TENSION * (d - gap) * (1 - t) * (1 - t);
+        }
+        a.fx -= nx * force;
+        a.fy -= ny * force;
+        b.fx += nx * force;
+        b.fy += ny * force;
+        const weight = (1 - d / reach) * VISCOSITY;
+        const dvx = (b.vx - a.vx) * weight;
+        const dvy = (b.vy - a.vy) * weight;
+        a.vx += dvx;
+        a.vy += dvy;
+        b.vx -= dvx;
+        b.vy -= dvy;
+      }
+    }
+
+    const headRadius = base * 0.62 * energy;
+    const carry = base * 2.2;
+    const gather = base * GATHER_REACH;
+    const live = fresh(now);
+    for (let index = count - 1; index >= 0; index -= 1) {
+      const particle = particles[index];
+      const dx = particle.x - head.x;
+      const dy = particle.y - head.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (pointer.down && d < gather) {
+        // Gathered round the pointer, and kept for as long as it is held.
+        const pull = GATHER * scale * (1 - d / gather) ** 1.5;
+        particle.fx -= (dx / d) * pull;
+        particle.fy -= (dy / d) * pull;
+        particle.born = Math.max(particle.born, now - particle.life * 0.5);
+      } else if (energy > 0.05 && d < carry && now - particle.born > 350) {
+        // The drop carries along what lies in its way and shoves it aside;
+        // not what it has just shed, so a fresh ball holds together.
+        const along = (1 - d / carry) ** 2 * energy * 0.08;
+        particle.vx += (head.vx * 60 - particle.vx) * along;
+        particle.vy += (head.vy * 60 - particle.vy) * along;
+        if (d < headRadius + gap * 0.4) {
+          const into = (headRadius + gap * 0.4 - d) * 30 * SCATTER;
+          particle.vx += (dx / d) * into;
+          particle.vy += (dy / d) * into;
+        }
+      }
+
+      const stick = particle.stick;
+      const host = stick && live ? hosts.find((item) => item.id === stick.id) : null;
+      if (stick && (!host || now > stick.until)) {
+        caught.set(stick.id, now);
+        particle.stick = null;
+      } else if (host) {
+        // It slides round to the bead's back as the bead runs on, and hangs
+        // off its edge on a spring, dragging the rest along on a neck.
+        const behind = Math.atan2(-host.dy, -host.dx);
+        stick.angle += Math.atan2(Math.sin(behind - stick.angle), Math.cos(behind - stick.angle)) * 0.02;
+        const anchorX = host.x + Math.cos(stick.angle) * host.radius * 0.95;
+        const anchorY = host.y + Math.sin(stick.angle) * host.radius * 0.95;
+        particle.vx = (particle.vx + (anchorX - particle.x) * 40 * TICK * 60) * 0.85;
+        particle.vy = (particle.vy + (anchorY - particle.y) * 40 * TICK * 60) * 0.85;
+      } else {
+        catchOn(particle, now);
+      }
+
+      particle.vx += Math.max(-18000, Math.min(18000, particle.fx)) * TICK;
+      particle.vy += Math.max(-18000, Math.min(18000, particle.fy)) * TICK;
+      const speed = Math.hypot(particle.vx, particle.vy);
+      if (speed > MAX_SPEED) {
+        particle.vx *= MAX_SPEED / speed;
+        particle.vy *= MAX_SPEED / speed;
+      }
+      particle.x += particle.vx * TICK;
+      particle.y += particle.vy * TICK;
+      const outside =
+        particle.x < -base * 4 ||
+        particle.y < -base * 4 ||
+        particle.x > window.innerWidth + base * 4 ||
+        particle.y > window.innerHeight + base * 4;
+      if (outside || now - particle.born > particle.life) {
+        particles.splice(index, 1);
+      }
+    }
+  }
+
+  function step(now, base) {
     head.vx = (head.vx + (pointer.x - head.x) * PULL) * KEEP;
     head.vy = (head.vy + (pointer.y - head.y) * PULL) * KEEP;
     head.x += head.vx;
     head.y += head.vy;
-    const speed = Math.hypot(head.vx, head.vy);
-    energy = Math.max(energy * 0.93, Math.min(1, speed / 6));
+    let speed = Math.hypot(head.vx, head.vy);
     // Over the open cube it keeps flowing, even with the mouse at rest, and
     // a ball runs off it into the opening every so often.
-    const area = sink?.area();
-    const pouring =
-      area &&
-      pointer.x >= area.left &&
-      pointer.x <= area.right &&
-      pointer.y >= area.top &&
-      pointer.y <= area.bottom;
+    const much = amount();
+    const pouring = much > 0.02 && started && within(sink?.area(), pointer.x, pointer.y);
+    const quiet = much <= 0.02 ? 'clear' : !pouring && quietAt(pointer.x, pointer.y);
+    energy = quiet ? energy * 0.85 : Math.max(energy * 0.93, Math.min(1, speed / 6));
+    if (quiet) {
+      // Nothing to shed or throw: the drop only fades where it is. Over a
+      // [data-no-wake] block the mercury lying about thins away too.
+      speed = 0;
+      if (quiet === 'clear') {
+        for (const particle of particles) {
+          fadeOut(particle, now, FADE_MS);
+        }
+      }
+    }
+    const gap = base * SPACE;
+
     if (pouring) {
       energy = Math.max(energy, 0.7);
       if (now - poured > POUR_MS) {
@@ -206,179 +494,132 @@ export function attachPearlWake() {
           vy: head.vy * 0.3 - 1 - Math.random(),
           size: 0.45 + Math.random() * 0.3,
           at: now,
-          pour: true,
         });
       }
     }
-    run += speed;
-    path.push({ x: head.x, y: head.y, at: now, speed, energy, run });
-    while (path.length && now - path[0].at > WAKE_MS) {
-      path.shift();
+
+    // The running drop sheds mercury off its back as it goes: a thread the
+    // particles then bead up by themselves.
+    if (energy > 0.25 && speed > 1) {
+      shed += speed;
+      const dirX = head.vx / speed;
+      const dirY = head.vy / speed;
+      const every = (gap * SHED_EVERY) / Math.max(much, 0.05);
+      while (shed > every) {
+        shed -= every;
+        const side = (Math.random() - 0.5) * gap * 0.6;
+        const x = head.x - dirX * base * 0.45 * energy - dirY * side;
+        const y = head.y - dirY * base * 0.45 * energy + dirX * side;
+        ball(x, y, head.vx * 60 * 0.3 * SCATTER, head.vy * 60 * 0.3 * SCATTER, SHED_SIZE, gap, now);
+      }
+    } else {
+      shed = 0;
     }
     // A quick move throws a ball off to one side, now and then: too heavy
     // to keep up, it parts from the rest.
-    if (speed > 14 && now - thrown > 60) {
+    if (speed > THROW_SPEED && now - thrown > THROW_MS / Math.max(much, 0.05)) {
       thrown = now;
       const side = Math.random() < 0.5 ? -1 : 1;
       const spread = 0.25 + Math.random() * 0.35;
-      drops.push({
-        x: head.x,
-        y: head.y,
-        vx: head.vx * 0.55 - head.vy * spread * side * 0.5,
-        vy: head.vy * 0.55 + head.vx * spread * side * 0.5,
-        size: 0.5 + Math.random() * 0.45,
-        at: now,
-      });
+      const vx = (head.vx * 0.55 - head.vy * spread * side * 0.5) * 60 * 0.6 * SCATTER;
+      const vy = (head.vy * 0.55 + head.vx * spread * side * 0.5) * 60 * 0.6 * SCATTER;
+      ball(head.x, head.y, vx, vy, THROW_SIZE, gap, now);
     }
+
     const mouth = sink?.mouth();
     for (let index = drops.length - 1; index >= 0; index -= 1) {
       const drop = drops[index];
       // A poured ball is drawn into the opening and gone once it is in.
-      if (drop.pour) {
-        if (!mouth || now - drop.at > 2000) {
-          drops.splice(index, 1);
-          continue;
-        }
-        drop.vx = (drop.vx + (mouth.x - drop.x) * 0.03) * 0.86;
-        drop.vy = (drop.vy + (mouth.y - drop.y) * 0.03 + 0.35) * 0.86;
-        drop.x += drop.vx;
-        drop.y += drop.vy;
-        if (Math.hypot(mouth.x - drop.x, mouth.y - drop.y) < mouth.width * 0.2) {
-          drops.splice(index, 1);
-          sink.land();
-        }
+      if (!mouth || now - drop.at > 2000) {
+        drops.splice(index, 1);
         continue;
       }
+      drop.vx = (drop.vx + (mouth.x - drop.x) * 0.03) * 0.86;
+      drop.vy = (drop.vy + (mouth.y - drop.y) * 0.03 + 0.35) * 0.86;
       drop.x += drop.vx;
       drop.y += drop.vy;
-      drop.vx *= DROP_KEEP;
-      drop.vy *= DROP_KEEP;
-      if (now - drop.at > DROP_MS || catchOn(drop.x, drop.y, drop.size, now)) {
+      if (Math.hypot(mouth.x - drop.x, mouth.y - drop.y) < mouth.width * 0.2) {
         drops.splice(index, 1);
+        sink.land();
       }
     }
-    // The drop at the pointer leaves a little of itself on a bead it runs over.
-    if (energy > 0.4) {
-      catchOn(head.x, head.y, 0.7, now);
+
+    if (!quiet) {
+      leakFrom(now, gap);
     }
-    // And a bead the swirl carries through the wake left lying picks some up.
-    for (let index = 0; index < path.length; index += 3) {
-      const point = path[index];
-      if (point.energy > 0.2 && now - point.at < WAKE_MS * 0.8) {
-        catchOn(point.x, point.y, 0.7, now);
-      }
-    }
-    hang(now);
     return speed;
   }
 
-  function draw() {
+  function draw(time) {
     const now = performance.now();
-    const speed = step(now);
+    const base = size();
+    // The pointer's drop moves a frame at a time, the liquid in fixed ticks.
+    spare = Math.min(spare + (last ? (time - last) / 1000 : TICK), TICK * 3);
+    last = time;
+    let speed = Math.hypot(head.vx, head.vy);
+    while (spare >= TICK) {
+      spare -= TICK;
+      speed = step(now, base);
+      simulate(now, base);
+    }
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const base = Math.min(width, height) * 0.03;
     const mask = sheen.mask;
     sheen.begin(width, height);
     mask.fillStyle = '#ffffff';
+    mask.globalAlpha = 1;
 
-    // The thread: discs along a smooth curve through the path, each as wide
-    // as the drop was going fast there. It lies where it was left, keeping
-    // its width until it is nearly gone; here and there along it — not all
-    // the way — a stretch pinches at even steps into round beads.
-    for (let index = 1; index < path.length; index += 1) {
-      const a = path[Math.max(0, index - 2)];
-      const b = path[index - 1];
-      const c = path[index];
-      const d = path[Math.min(path.length - 1, index + 1)];
-      const pieces = Math.max(1, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / STEP));
-      for (let piece = 0; piece < pieces; piece += 1) {
-        const share = piece / pieces;
-        const at = along(a, b, c, d, share);
-        const age = now - (b.at + (c.at - b.at) * share);
-        const fresh = Math.max(0, 1 - age / WAKE_MS);
-        const pace = Math.min(1, (b.speed + (c.speed - b.speed) * share) / 30);
-        const lively = b.energy + (c.energy - b.energy) * share;
-        const full =
-          base * 0.5 * (0.8 + 0.3 * pace) * lively * (0.75 + 0.25 * fresh) * Math.min(1, fresh * 5);
-        const reach = b.run + (c.run - b.run) * share;
-        const through = ((reach / (base * 0.5 * BEAD_GAP)) % 1) * 2 - 1;
-        const bead = Math.sqrt(Math.max(0, 1 - 1.5 * Math.abs(through)));
-        // Which stretches break: a slow, uneven rise and fall along the way.
-        const breaks = 0.5 + 0.5 * Math.sin(reach / 170) * Math.sin(reach / 97 + 1.3);
-        const split =
-          Math.min(1, Math.max(0, (breaks - 0.5) / 0.2)) * Math.min(1, Math.max(0, (0.8 - fresh) / 0.3));
-        const radius = full * (bead + (1 - bead) * (1 - split) * 0.85);
-        mask.globalAlpha = 1;
-        mask.beginPath();
-        mask.arc(at.x, at.y, radius, 0, Math.PI * 2);
-        mask.fill();
+    // The mercury, as the lab draws it: a soft spot a particle, wider than
+    // the gap between them, added up into one field whose level is the
+    // surface — so the particles close by run together into round balls
+    // rather than lying as a heap of discs. Each swells in as it appears and
+    // thins away at the end of its life.
+    const radius = base * SPACE * SPOT;
+    mask.globalCompositeOperation = 'lighter';
+    for (const particle of particles) {
+      const age = now - particle.born;
+      const full = Math.min(1, age / 120, (particle.life - age) / particle.fade);
+      if (full <= 0) {
+        continue;
       }
+      const reach = radius * full;
+      mask.drawImage(spot, particle.x - reach, particle.y - reach, reach * 2, reach * 2);
     }
 
     // The drop at the pointer, round and full, a little drawn out as it runs.
     if (energy > 0.02) {
       const stretch = Math.min(0.25, speed / 90);
       const angle = Math.atan2(head.vy, head.vx);
-      mask.globalAlpha = 1;
       mask.beginPath();
       mask.ellipse(head.x, head.y, base * 0.62 * energy * (1 + stretch), base * 0.62 * energy * (1 - stretch * 0.4), angle, 0, Math.PI * 2);
       mask.fill();
     }
 
-    // The thrown balls, whole as they roll and slow, gone only at the last.
+    // The balls on their way into the open cube.
     for (const drop of drops) {
-      const life = drop.pour ? 1 : 1 - (now - drop.at) / DROP_MS;
-      mask.globalAlpha = 1;
       mask.beginPath();
-      mask.arc(drop.x, drop.y, base * 0.5 * drop.size * Math.min(1, life * 4), 0, Math.PI * 2);
+      mask.arc(drop.x, drop.y, base * 0.5 * drop.size, 0, Math.PI * 2);
       mask.fill();
     }
 
-    // The caught drops: a film on the bead's edge drawn out into a neck, and
-    // the drop swelling again at its end. They swell in as they catch and
-    // thin out just before they tear.
-    for (const drop of stuck) {
-      if (!drop.anchor) {
-        continue;
-      }
-      const held = now - drop.at;
-      const full = Math.min(1, held / 250) * Math.min(1, (STICK_MS - held) / 400 + 0.35);
-      const size = base * 0.5 * drop.size * full;
-      const run = Math.hypot(drop.x - drop.anchor.x, drop.y - drop.anchor.y);
-      const pieces = Math.max(1, Math.ceil(run / STEP));
-      mask.globalAlpha = 1;
-      for (let piece = 0; piece <= pieces; piece += 1) {
-        const share = piece / pieces;
-        const neck = 1 - 0.55 * Math.sin(Math.PI * Math.min(1, share * 1.15));
-        mask.beginPath();
-        mask.arc(
-          drop.anchor.x + (drop.x - drop.anchor.x) * share,
-          drop.anchor.y + (drop.y - drop.anchor.y) * share,
-          size * (0.7 + 0.5 * share) * neck,
-          0,
-          Math.PI * 2,
-        );
-        mask.fill();
-      }
-    }
-
+    mask.globalCompositeOperation = 'source-over';
     sheen.render(now / 1000);
-    // Rest once the liquid has drained away and the drops have gone.
-    if (
-      energy < 0.02 &&
-      !drops.length &&
-      !stuck.length &&
-      path.every((point) => point.energy < 0.02)
-    ) {
-      path.length = 0;
+    // Rest once the liquid has drained away and no bead is on offer to leak.
+    if (energy < 0.02 && !particles.length && !drops.length && !fresh(now)) {
       energy = 0;
       sheen.begin(width, height);
       sheen.render(now / 1000);
       frame = 0;
+      last = 0;
       return;
     }
     frame = requestAnimationFrame(draw);
+  }
+
+  function run() {
+    if (!frame) {
+      frame = requestAnimationFrame(draw);
+    }
   }
 
   function onPointerMove(event) {
@@ -392,20 +633,36 @@ export function attachPearlWake() {
       head.x = pointer.x;
       head.y = pointer.y;
     }
-    if (!frame) {
-      frame = requestAnimationFrame(draw);
+    run();
+  }
+
+  function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button === 0) {
+      pointer.down = true;
     }
+  }
+
+  function onPointerUp() {
+    pointer.down = false;
   }
 
   function onResize() {
     sheen.resize();
   }
 
+  wakeUp = run;
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerdown', onPointerDown, { passive: true });
+  window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('blur', onPointerUp);
   window.addEventListener('resize', onResize);
   return () => {
+    wakeUp = null;
     cancelAnimationFrame(frame);
     window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('blur', onPointerUp);
     window.removeEventListener('resize', onResize);
     canvas.remove();
   };

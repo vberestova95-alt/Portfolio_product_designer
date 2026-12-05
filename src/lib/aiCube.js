@@ -226,15 +226,16 @@ void main() {
   vec3 glass = mix(frost, vec3(1.0), fresnel * 0.8);
   float cover = 0.6 + fresnel * 0.32;
 #ifdef OPEN
-  // Inside the walls the glass lies in its own shade, each wall apart in tone
-  // and deeper down the darker, so the hollow reads as one; the cut rim
-  // round the opening catches the light.
+  // Inside, the walls are clear glass the page shows through (user,
+  // 2026-12-05: grey before), each wall a breath apart in tone and milkier
+  // towards its edges, so the hollow still reads; the cut rim round the
+  // opening catches the light.
   vec3 q = turn * surface;
   float within = 1.0 - smoothstep(0.0, 0.02, abs(hollow(q)) - abs(roundBox(q, vec3(0.6), 0.2)) + 0.01);
-  float side = 0.62 + 0.38 * max(dot(normal, light), 0.0);
-  float deep = mix(0.72, 1.0, smoothstep(-0.5, 0.55, q.y));
-  glass = mix(glass, vec3(0.88, 0.86, 0.95) * side * deep, within * 0.85);
-  cover = mix(cover, 0.94, within);
+  float side = 0.9 + 0.1 * max(dot(normal, light), 0.0);
+  float deep = mix(0.94, 1.0, smoothstep(-0.5, 0.55, q.y));
+  glass = mix(glass, vec3(0.97, 0.96, 1.0) * side * deep, within);
+  cover = mix(cover, 0.22 + fresnel * 0.5, within);
   float rim = smoothstep(0.42, 0.5, q.y) * (1.0 - within);
   glass = mix(glass, vec3(1.0), rim * 0.85);
   cover = max(cover, rim);
