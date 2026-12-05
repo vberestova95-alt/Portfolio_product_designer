@@ -273,16 +273,22 @@ button.ai-pill {
   padding: 140px var(--ai-gutter) 40px;
 }
 
-/* On a wide screen the list stops growing, so each case's pitch stays near
-   its title rather than across the screen (feedback on a 27" monitor,
-   2026-12-05). */
+/* On a monitor wider than a laptop the list stops growing, so each case's
+   pitch stays near its title rather than across the screen (feedback on a
+   27" monitor, 2026-12-05). Laptops up to 1920px keep the full width: a cap
+   there left an empty band on the right (feedback on a 16" MacBook). */
 .ai-list__rows {
   width: 100%;
-  max-width: 1360px;
   margin: 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--ai-line);
+}
+
+@media (min-width: 1921px) {
+  .ai-list__rows {
+    max-width: 1360px;
+  }
 }
 
 .ai-list__row {
