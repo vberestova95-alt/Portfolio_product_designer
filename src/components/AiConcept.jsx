@@ -99,9 +99,9 @@ export function ConceptHeader({ profile }) {
 }
 
 // A four-point sparkle, the mark of work built with AI.
-function Sparkle() {
+function Sparkle({ size = 12 }) {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true">
       <path
         d="M8 0.5c0.5 3.9 3.6 7 7.5 7.5-3.9 0.5-7 3.6-7.5 7.5-0.5-3.9-3.6-7-7.5-7.5 3.9-0.5 7-3.6 7.5-7.5z"
         fill="currentColor"
@@ -166,7 +166,15 @@ export function WorkList({ items }) {
                       Created by AI
                     </span>
                   ) : null}
-                  <span className="ai-list__title">{item.title}</span>
+                  <span className="ai-list__title">
+                    {item.title}
+                    {item.aiMark ? (
+                      <span className="ai-list__mark" title="Made with AI">
+                        <Sparkle size={16} />
+                        <span className="visually-hidden">, made with AI</span>
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
                 <span className="ai-list__description">{item.description}</span>
               </a>
