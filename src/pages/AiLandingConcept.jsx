@@ -5,41 +5,20 @@ import { SiteHeader } from '../components/SiteHeader.jsx';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
-import { getEffects, setEffects, useEffects } from '../lib/effects.js';
+import { getEffects, useEffects } from '../lib/effects.js';
 import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
 // How long each project stays in the middle before the next one comes up.
 const CYCLE_MS = 7000;
-// The visitor's answer to "Do you like carousels?": 'carousel' or 'list'.
-const VIEW_KEY = 'vb_ai_view';
-
-function readView() {
-  try {
-    const view = window.localStorage.getItem(VIEW_KEY);
-    return view === 'carousel' || view === 'list' ? view : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveView(view) {
-  try {
-    window.localStorage.setItem(VIEW_KEY, view);
-  } catch {
-    // Without storage the page simply asks again next time.
-  }
-}
 
 /*
- * The AI landing, all on one screen. A first visit is asked whether it likes
- * carousels. Yes: the work spirals out of the blue cube, and the frames are
- * the way into the cases — pointing at one names its project in the middle,
- * a click opens it; with nothing pointed at, the middle goes through the
- * projects on its own. No: the cases as a plain list. The answer is kept,
- * and is the same as the effects setting on the floating panel
- * (lib/effects, user 2026-12-05): a "No" turns the effects off, and with
- * them off the page is plain and the cases are a list. Along the
+ * The AI landing, all on one screen. The work spirals out of the blue cube
+ * straight away, with no question first (user, 2026-12-07), and the frames
+ * are the way into the cases — pointing at one names its project in the
+ * middle, a click opens it; with nothing pointed at, the middle goes
+ * through the projects on its own. With the effects off on the floating
+ * panel (lib/effects) the page is plain and the cases are a list. Along the
  * bottom, the numbers on the left and the tools on the right. Opened by the
  * main site's AI projects link and, on its own, as the home of the AI
  * subdomain (`standalone`).
@@ -64,10 +43,9 @@ export function AiLandingConcept({
   const copyRef = useRef(null);
   const footRef = useRef(null);
   const activeRef = useRef(0);
-  const [answer, setAnswer] = useState(readView);
   const effects = useEffects();
-  // With the effects on, a page that was answered spins; with them off it is a list.
-  const view = !effects.on ? 'list' : answer ? 'carousel' : null;
+  // With the effects on the cases spin; with them off they are a list.
+  const view = effects.on ? 'carousel' : 'list';
   const [active, setActive] = useState(0);
   // The middle holds still while the mouse is on a frame or on the text itself.
   const [onFrame, setOnFrame] = useState(false);
@@ -79,14 +57,6 @@ export function AiLandingConcept({
   const { hero, pipeline, numbers } = page;
 
   activeRef.current = active;
-
-  function choose(next) {
-    saveView(next);
-    setOnFrame(false);
-    setOnText(false);
-    setAnswer(next);
-    setEffects({ on: next === 'carousel' });
-  }
 
   // Projects take turns along the arms, so one project's frames never bunch up.
   // A case shows its hand-drawn faces on the subdomain (data/aiCubeFaces.js),
@@ -190,7 +160,7 @@ export function AiLandingConcept({
     : null;
 
   return (
-    <div className={`ai-concept ai-concept--landing ai-concept--${view ?? 'ask'}`}>
+    <div className={`ai-concept ai-concept--landing ai-concept--${view}`}>
       <section className="ai-hero">
         {carousel ? <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" /> : null}
         {/* Reached from the main site, the page keeps the site's own header;
@@ -241,24 +211,7 @@ export function AiLandingConcept({
                   View case
                 </a>
               </div>
-            ) : (
-              <div className="ai-hero__copy">
-                <div className="ai-hero__project">
-                  <h2>Do you like carousels?</h2>
-                  <p className="ai-hero__description">
-                    Yes, and the cases spin around the cube. No, and they line up as a list.
-                  </p>
-                </div>
-                <div className="ai-hero__answers">
-                  <button type="button" className="ai-pill" onClick={() => choose('carousel')}>
-                    Yes
-                  </button>
-                  <button type="button" className="ai-pill ai-pill--ghost" onClick={() => choose('list')}>
-                    No
-                  </button>
-                </div>
-              </div>
-            )}
+            ) : null}
           </div>
         )}
 
