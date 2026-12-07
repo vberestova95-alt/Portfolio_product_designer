@@ -109,6 +109,19 @@ if (target.metadata) {
 if (target.metadata || target.sitemap) {
   await writeCrawlerFiles(target)
 }
+// The error pages carry the Metrika snippet inline (public/404.html,
+// 500.html); a target with a counter of its own gets its number there.
+if (target.metrika) {
+  for (const page of ['404.html', '500.html']) {
+    const url = new URL(page, distDirectory)
+    const html = await readFile(url, 'utf8')
+    const swapped = html.replaceAll(String(target.metrika.from), String(target.metrika.to))
+    if (swapped === html) {
+      throw new Error(`apply-deploy-metadata: no Metrika counter to swap in ${page}.`)
+    }
+    await writeFile(url, swapped)
+  }
+}
 // public/CNAME points GitHub Pages at vseisele.site: kept by a target that
 // publishes there (the AI portfolio, since 2026-12-05), dropped by any other.
 if (target.origin !== 'https://vseisele.site') {

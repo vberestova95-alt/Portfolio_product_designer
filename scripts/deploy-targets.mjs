@@ -114,6 +114,9 @@ const aiPortfolioSite = {
   // main domain still introduces a product designer, not "AI Portfolio"
   // (user, 2026-12-05).
   metadata: null,
+  // Its own Yandex.Metrika counter (user, 2026-12-07), swapped into the
+  // error pages; src/lib/metrika.js picks it for the app.
+  metrika: { from: 110240395, to: 114939079 },
 }
 
 export function resolveDeployTarget(env = process.env) {
