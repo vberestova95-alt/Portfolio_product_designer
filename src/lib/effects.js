@@ -24,7 +24,8 @@ export const MERCURY_MAX = 3;
 export const SPIN_MIN = 0.4;
 export const SPIN_MAX = 3;
 
-const DEFAULTS = { on: true, inner: false, mercury: 1, spin: 1 };
+// Mercury starts at 30% (user, 2026-12-14).
+const DEFAULTS = { on: true, inner: false, mercury: 0.3, spin: 1 };
 
 const HOME_PATHS = new Set(['/', '/index.html', '/ai-portfolio', '/ai-projects']);
 const home =
