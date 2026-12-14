@@ -11,6 +11,8 @@ import '../styles/aiConcept.css';
 
 // How long each project stays in the middle before the next one comes up.
 const CYCLE_MS = 7000;
+// The longest the loader stays up, even if a picture never comes.
+const LOADER_MAX_MS = 8000;
 
 function ArrowIcon() {
   return (
@@ -66,6 +68,9 @@ export function AiLandingConcept({
   const [onFrame, setOnFrame] = useState(false);
   const [onText, setOnText] = useState(false);
   const [onStage, setOnStage] = useState(false);
+  // Until the swirl's pictures are in, a plain loader covers the first screen
+  // (user, 2026-12-14); it goes after LOADER_MAX_MS whatever happens.
+  const [ready, setReady] = useState(false);
   const held = onFrame || onText || onStage;
   const heldRef = useRef(held);
   heldRef.current = held;
@@ -121,6 +126,7 @@ export function AiLandingConcept({
       silk: standalone,
       getSpeed: () => getEffects().spin,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
+      onReady: () => setReady(true),
       onSurge: standalone
         ? () => {
             if (!heldRef.current) {
@@ -130,6 +136,14 @@ export function AiLandingConcept({
         : null,
     });
   }, [carousel, frames, projects, standalone]);
+
+  useEffect(() => {
+    if (!carousel || ready) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setReady(true), LOADER_MAX_MS);
+    return () => window.clearTimeout(timer);
+  }, [carousel, ready]);
 
   // Every 7 s the middle moves on by itself, unless the mouse holds it or motion is off.
   useEffect(() => {
@@ -182,6 +196,16 @@ export function AiLandingConcept({
     <div className={`ai-concept ai-concept--landing ai-concept--${view}`}>
       <section className="ai-hero">
         {carousel ? <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" /> : null}
+        {carousel ? (
+          <div
+            className={`ai-hero__loader${ready ? ' is-done' : ''}`}
+            role="status"
+            aria-hidden={ready}
+          >
+            <span className="ai-hero__spinner" aria-hidden="true" />
+            <span className="visually-hidden">Loading the cases</span>
+          </div>
+        ) : null}
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}
         {standalone ? (

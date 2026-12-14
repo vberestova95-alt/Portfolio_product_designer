@@ -193,6 +193,8 @@ export function attachAiVortex(
     onPick = () => {},
     onSelect = () => {},
     onSurge = null,
+    // Called once the frames' pictures are in and the swirl has started.
+    onReady = () => {},
     silk = false,
     // How fast the swirl turns, read every frame: 1 as designed (the
     // visitor's setting on the effects panel, user 2026-12-05).
@@ -671,6 +673,7 @@ export function attachAiVortex(
     }
     draw();
     start();
+    onReady();
   });
 
   return () => {

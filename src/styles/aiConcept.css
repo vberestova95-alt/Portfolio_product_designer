@@ -187,6 +187,45 @@ button.ai-pill {
   height: 100%;
 }
 
+/* A plain loader over the first screen until the swirl's pictures are in
+   (user, 2026-12-14); the header stays above it. */
+.ai-hero__loader {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: var(--ai-paper);
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+
+.ai-hero__loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ai-hero__spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ai-line);
+  border-top-color: var(--ai-ink);
+  border-radius: 50%;
+  animation: ai-spin 0.8s linear infinite;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-hero__spinner {
+    animation-duration: 2.4s;
+  }
+}
+
 .ai-hero__center {
   position: absolute;
   inset: 0;
