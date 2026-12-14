@@ -197,7 +197,71 @@ button.ai-pill {
 
 .ai-hero__shape {
   width: clamp(220px, 22vw, 340px);
+}
+
+/* The cube with an arrow either side of it; the arrows come out of the cube
+   when it is pointed at (user, 2026-12-14). */
+.ai-hero__stage {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
   margin-top: -11vh;
+  pointer-events: auto;
+}
+
+.ai-hero__arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 24px rgba(11, 12, 12, 0.08);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--ai-ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-hero__arrow--prev {
+  transform: translateX(16px);
+}
+
+.ai-hero__arrow--prev svg {
+  transform: scaleX(-1);
+}
+
+.ai-hero__arrow--next {
+  transform: translateX(-16px);
+}
+
+.ai-hero__stage:hover .ai-hero__arrow,
+.ai-hero__arrow:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.ai-hero__arrow:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ai-hero__arrow:focus-visible {
+  outline: 2px solid var(--ai-blue);
+  outline-offset: 3px;
+}
+
+/* Without a pointer to hover with, the arrows simply stay. */
+@media (hover: none) {
+  .ai-hero__arrow {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .ai-hero__copy {
@@ -505,7 +569,16 @@ button.ai-pill {
      runs into the case's title under it (user, 2026-12-05). */
   .ai-hero__shape {
     width: 50vw;
+  }
+
+  .ai-hero__stage {
+    gap: 8px;
     margin-top: calc(-24vh - 80px);
+  }
+
+  .ai-hero__arrow {
+    width: 40px;
+    height: 40px;
   }
 
   .ai-hero__copy {

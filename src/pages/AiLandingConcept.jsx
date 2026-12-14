@@ -12,6 +12,21 @@ import '../styles/aiConcept.css';
 // How long each project stays in the middle before the next one comes up.
 const CYCLE_MS = 7000;
 
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+      <path
+        d="M6 3.5 10.5 8 6 12.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /*
  * The AI landing, all on one screen. The work spirals out of the blue cube
  * straight away, with no question first (user, 2026-12-07), and the frames
@@ -50,13 +65,17 @@ export function AiLandingConcept({
   // The middle holds still while the mouse is on a frame or on the text itself.
   const [onFrame, setOnFrame] = useState(false);
   const [onText, setOnText] = useState(false);
-  const held = onFrame || onText;
+  const [onStage, setOnStage] = useState(false);
+  const held = onFrame || onText || onStage;
   const heldRef = useRef(held);
   heldRef.current = held;
   const carousel = view === 'carousel';
   const { hero, pipeline, numbers } = page;
 
   activeRef.current = active;
+
+  // The arrows beside the cube: a case back or on.
+  const step = (by) => setActive((current) => (current + by + projects.length) % projects.length);
 
   // Projects take turns along the arms, so one project's frames never bunch up.
   // A case shows its hand-drawn faces on the subdomain (data/aiCubeFaces.js),
@@ -182,17 +201,49 @@ export function AiLandingConcept({
           <WorkList items={projects} caseStudies={caseStudies} />
         ) : (
           <div className="ai-hero__center">
-            <CubeShape
-              shapeRef={shapeRef}
-              className="ai-hero__shape"
-              detail={cubeDetail}
-              frosted={standalone}
-              link={
-                carousel
-                  ? { href: current.href, label: `Open ${current.title}`, onHold: setOnText }
-                  : null
-              }
-            />
+            {/* Pointed at, the cube shows an arrow on either side to step
+                through the cases by hand (user, 2026-12-14). */}
+            <div
+              className="ai-hero__stage"
+              onPointerEnter={() => setOnStage(true)}
+              onPointerLeave={() => setOnStage(false)}
+            >
+              {carousel ? (
+                <button
+                  type="button"
+                  className="ai-hero__arrow ai-hero__arrow--prev"
+                  aria-label="Previous case"
+                  onClick={() => step(-1)}
+                  onFocus={() => setOnStage(true)}
+                  onBlur={() => setOnStage(false)}
+                >
+                  <ArrowIcon />
+                </button>
+              ) : null}
+              <CubeShape
+                shapeRef={shapeRef}
+                className="ai-hero__shape"
+                detail={cubeDetail}
+                frosted={standalone}
+                link={
+                  carousel
+                    ? { href: current.href, label: `Open ${current.title}`, onHold: setOnText }
+                    : null
+                }
+              />
+              {carousel ? (
+                <button
+                  type="button"
+                  className="ai-hero__arrow ai-hero__arrow--next"
+                  aria-label="Next case"
+                  onClick={() => step(1)}
+                  onFocus={() => setOnStage(true)}
+                  onBlur={() => setOnStage(false)}
+                >
+                  <ArrowIcon />
+                </button>
+              ) : null}
+            </div>
             {carousel ? (
               <div
                 className="ai-hero__copy"
