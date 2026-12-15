@@ -183,7 +183,6 @@ export function EffectsPanel() {
                     onClick={() => setOpen(null)}
                   >
                     {link.label}
-                    <span aria-hidden="true">↓</span>
                   </a>
                 ))}
               </nav>
