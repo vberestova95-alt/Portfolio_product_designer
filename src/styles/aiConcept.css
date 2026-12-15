@@ -1126,15 +1126,36 @@ button.ai-pill {
 
 /* A soft mesh of blue, lilac and pink with a fine grain (user, 2026-12-16:
    a richer gradient after a reference), rising out of the page's paper. */
-.ai-end::before,
-.ai-end::after {
+.ai-end::before {
   content: '';
   position: absolute;
-  inset: 0;
+  /* Starting well above the block and fading in along a long, eased ramp,
+     so no edge shows where it begins (user, 2026-12-16). */
+  inset: -40vh 0 0;
   z-index: -1;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 30%);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.04) 10%,
+    rgba(0, 0, 0, 0.14) 18%,
+    rgba(0, 0, 0, 0.32) 26%,
+    rgba(0, 0, 0, 0.56) 34%,
+    rgba(0, 0, 0, 0.8) 42%,
+    rgba(0, 0, 0, 0.94) 50%,
+    #000 58%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.04) 10%,
+    rgba(0, 0, 0, 0.14) 18%,
+    rgba(0, 0, 0, 0.32) 26%,
+    rgba(0, 0, 0, 0.56) 34%,
+    rgba(0, 0, 0, 0.8) 42%,
+    rgba(0, 0, 0, 0.94) 50%,
+    #000 58%
+  );
 }
 
 .ai-end::before {
@@ -1149,11 +1170,6 @@ button.ai-pill {
   }
 }
 
-.ai-end::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.75;
-  mix-blend-mode: overlay;
-}
 
 .ai-foot {
   display: flex;
