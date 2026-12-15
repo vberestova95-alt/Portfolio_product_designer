@@ -1,34 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 2048" preserveAspectRatio="xMidYMid slice">
-  <!-- The phone's end wash, laid out as the user's (portrait) reference
-       (2026-12-16): the ribbon down from the top, round a pink glow to the
-       left, then out to the right; lilac and pink below; white around. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440" preserveAspectRatio="xMidYMid slice">
+  <!-- The phone's take on the wash, laid out as the user's portrait reference
+       (2026-12-16): a deep blue mass above, lighter blue below, lilac and warm
+       sand faint at the right. -->
   <defs>
-    <filter id="halo" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="90"/>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5c97e3"/>
+      <stop offset="0.55" stop-color="#6aa0e6"/>
+      <stop offset="0.85" stop-color="#b4cdf1"/>
+      <stop offset="1" stop-color="#c6d9f4"/>
+    </linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-1000" y="-1000" width="4000" height="4000">
+      <feGaussianBlur stdDeviation="80"/>
     </filter>
-    <filter id="band" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="55"/>
-    </filter>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="65"/>
+    <filter id="softer" filterUnits="userSpaceOnUse" x="-1000" y="-1000" width="4000" height="4000">
+      <feGaussianBlur stdDeviation="120"/>
     </filter>
   </defs>
-  <rect width="1152" height="2048" fill="#f7f8fb"/>
-  <g filter="url(#halo)" fill="none" stroke-linecap="round">
-    <ellipse cx="60" cy="1200" rx="260" ry="320" fill="#fbe8f2" stroke="none"/>
-    <path d="M 620 120 C 300 250 120 500 260 820 C 380 1080 520 1150 760 1220 C 950 1270 1100 1260 1300 1240"
-          stroke="#a9c8ee" stroke-width="520"/>
+  <rect width="1080" height="1440" fill="url(#base)"/>
+  <g filter="url(#softer)">
+    <ellipse cx="300" cy="1250" rx="560" ry="260" fill="#c9dcf6"/>
   </g>
-  <g filter="url(#band)" fill="none" stroke-linecap="round">
-    <path d="M 620 120 C 300 250 120 500 260 820 C 380 1080 520 1150 760 1220 C 950 1270 1100 1260 1300 1240"
-          stroke="#5f97de" stroke-width="330"/>
-    <path d="M 640 200 C 560 210 470 240 420 280" stroke="#3f85da" stroke-width="180"/>
-    <path d="M 420 1080 C 560 1160 700 1180 820 1170" stroke="#3a86dc" stroke-width="190"/>
-    <path d="M 300 1500 C 500 1560 760 1560 1000 1480" stroke="#8f9ee6" stroke-width="300"/>
+  <g filter="url(#soft)" fill="none" stroke-linecap="round">
+    <path d="M -100 220 C 300 160 700 300 1200 200" stroke="#3f86e0" stroke-width="260"/>
+    <path d="M -100 660 C 300 600 700 740 1200 660" stroke="#4a8ee2" stroke-width="240"/>
+    <path d="M -100 900 C 300 860 600 950 900 900" stroke="#86b0ec" stroke-width="180"/>
   </g>
-  <g filter="url(#glow)">
-    <ellipse cx="400" cy="650" rx="260" ry="230" fill="#a29fec"/>
-    <ellipse cx="360" cy="660" rx="180" ry="160" fill="#f6b2da"/>
-    <ellipse cx="680" cy="1620" rx="260" ry="150" fill="#e8b8e6"/>
+  <g filter="url(#soft)">
+    <ellipse cx="1000" cy="140" rx="220" ry="140" fill="#b8b4f0"/>
+    <ellipse cx="1040" cy="400" rx="140" ry="90" fill="#d3b8a8"/>
+    <ellipse cx="900" cy="1100" rx="200" ry="120" fill="#b3b9f1"/>
   </g>
 </svg>
