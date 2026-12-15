@@ -81,8 +81,9 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
  * The subdomain's header: the site's mark and the main site's contacts with
  * the privacy page (lib/aiContacts). On a phone they move to the bottom bar.
  */
-// As the contacts' plate (EffectsPanel): wider than a phone, it leaves the
-// header once the page has scrolled further than this.
+// Wider than a phone, the logo and links pin to the top of the screen once
+// the page has scrolled further than this; the contacts' plate (EffectsPanel)
+// stays at the top too while the home is open (html.ai-home-pins).
 const FLOAT_MIN_WIDTH = 761;
 const FLOAT_SCROLL = 24;
 
@@ -96,6 +97,8 @@ export function ConceptHeader({ profile, pages = false }) {
       return undefined;
     }
     const wide = window.matchMedia(`(min-width: ${FLOAT_MIN_WIDTH}px)`);
+    const root = document.documentElement;
+    root.classList.add('ai-home-pins');
     let floating = false;
     let frame = 0;
 
@@ -105,14 +108,14 @@ export function ConceptHeader({ profile, pages = false }) {
       if (float === floating) {
         return;
       }
-      // Glide from where it was to where it lands, keeping its left edge
-      // and the side it is pinned by (top in the header, bottom in the corner).
+      // Glide from where it was to where it lands.
       const before = plate.getBoundingClientRect();
       floating = float;
       plate.classList.toggle('is-floating', float);
+      plate.classList.toggle('fx-panel__bar', float);
       const after = plate.getBoundingClientRect();
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const dy = float ? before.bottom - after.bottom : before.top - after.top;
+        const dy = before.top + before.height / 2 - (after.top + after.height / 2);
         plate.animate([{ translate: `${before.left - after.left}px ${dy}px` }, { translate: '0 0' }], {
           duration: 520,
           easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
@@ -130,17 +133,18 @@ export function ConceptHeader({ profile, pages = false }) {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       wide.removeEventListener('change', schedule);
-      plate.classList.remove('is-floating');
+      plate.classList.remove('is-floating', 'fx-panel__bar');
+      root.classList.remove('ai-home-pins');
     };
   }, [pages]);
 
   return (
     <header className="ai-header">
       {/* The logo, and beside it the home's sections as plain text (user,
-          2026-12-16). On the home, on a wide screen, they share a glass
-          plate that rides down to the bottom left corner once the page
-          scrolls, as the contacts' plate does to the right. */}
-      <div className={`ai-header__start${pages ? ' ai-header__start--plate fx-panel__bar' : ''}`} ref={startRef}>
+          2026-12-16). On the home, on a wide screen, once the page scrolls
+          they stay at the top of the screen on a glass plate, as the
+          contacts' plate does on the right. */}
+      <div className={`ai-header__start${pages ? ' ai-header__start--plate' : ''}`} ref={startRef}>
         <a className="ai-header__mark" href="/">
           <BrandLogo name={profile.name} />
         </a>

@@ -83,8 +83,12 @@ export function EffectsPanel() {
       // On a phone the page scrolls freely, so the plates keep to the header
       // for the whole first screen, not just its very top (user, 2026-12-05).
       const limit = wide.matches ? DOCK_SCROLL : window.innerHeight * DOCK_PHONE_SCREEN;
-      const dock = Boolean(header && logo && window.scrollY <= limit);
-      if (dock) {
+      // On the home of a wide screen it never leaves the top: it is pinned
+      // there beside the logo's plate (user, 2026-12-16).
+      const pinned = wide.matches && document.documentElement.classList.contains('ai-home-pins');
+      const top = window.scrollY <= limit;
+      const dock = Boolean(header && logo && (top || pinned));
+      if (dock && top) {
         const box = header.getBoundingClientRect();
         const mark = logo.getBoundingClientRect();
         const inset = parseFloat(getComputedStyle(header).paddingRight) || 0;

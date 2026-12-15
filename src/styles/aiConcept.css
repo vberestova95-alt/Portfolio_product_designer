@@ -1134,38 +1134,6 @@ button.ai-pill {
   font-weight: 500;
 }
 
-/* On the home the logo and the links share a glass plate, the twin of the
-   contacts' one on the right: in the header at the top of the page, in the
-   bottom left corner after it (user, 2026-12-16). */
-.ai-header .ai-header__start--plate {
-  align-items: center;
-  box-sizing: border-box;
-  height: 50px;
-  padding: 0 24px 0 20px;
-  pointer-events: auto;
-  font-family: 'Manrope', sans-serif;
-}
-
-.ai-header__start--plate.is-floating {
-  position: fixed;
-  left: var(--ai-gutter);
-  bottom: clamp(16px, 2vw, 28px);
-  z-index: 85;
-}
-
-@media (max-width: 760px) {
-  /* A phone keeps the plain logo; the links are in the burger's menu. */
-  .ai-header .ai-header__start--plate {
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
 .ai-header__pages a {
   color: var(--ai-mute);
   text-decoration: none;
@@ -1176,9 +1144,33 @@ button.ai-pill {
   color: var(--ai-ink);
 }
 
+/* A phone keeps the plain logo; the links are in the burger's menu. */
 @media (max-width: 760px) {
   .ai-header .ai-header__pages {
     display: none;
+  }
+}
+
+/* On the home, once the page scrolls, the logo and the links pin to the top
+   left on a glass plate (the contacts' plate's look, .fx-panel__bar, added
+   with is-floating), the twin of the contacts on the right; at the top of
+   the page they are plain text (user, 2026-12-16). */
+.ai-header .ai-header__start--plate.is-floating {
+  position: fixed;
+  top: var(--ai-gutter);
+  left: var(--ai-gutter);
+  z-index: 85;
+  box-sizing: border-box;
+  height: 50px;
+  padding: 0 24px 0 20px;
+  align-items: center;
+  pointer-events: auto;
+}
+
+/* The contacts' plate stays where the header has it, pinned to the screen. */
+@media (min-width: 761px) {
+  html.ai-home-pins .fx-panel.fx-panel--docked {
+    position: fixed;
   }
 }
 
