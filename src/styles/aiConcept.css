@@ -699,13 +699,6 @@ button.ai-pill {
   padding: clamp(80px, 10vw, 140px) var(--ai-gutter) clamp(40px, 5vw, 80px);
 }
 
-/*
- * On the subdomain a wheel moves the page a screen at a time
- * (lib/screenPager.js). Touch screens scroll freely: snapping to blocks
- * taller than the screen pulled the page out from under the finger
- * (feedback, 2026-12-05).
- */
-
 .ai-more__head {
   display: flex;
   align-items: baseline;
@@ -869,9 +862,8 @@ button.ai-pill {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
-  /* Three times its first size (user, 2026-12-16), as far as the screen's
-     height allows. */
-  width: min(66vw, 82svh, 900px);
+  /* As large as the cube on the first screen (user, 2026-12-16). */
+  width: min(45vw, 72svh, 720px);
   aspect-ratio: 1;
   padding: 0;
   border: 0;

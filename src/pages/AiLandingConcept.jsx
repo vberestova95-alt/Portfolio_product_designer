@@ -8,7 +8,6 @@ import profileCube from '../assets/intro/profile-cube-film.jpg';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
-import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
 // How long each project stays in the middle before the next one comes up.
@@ -214,7 +213,8 @@ export function AiLandingConcept({
     return () => window.clearTimeout(timer);
   }, [standalone, single, carousel, active, held, slides]);
 
-  // A screen at a time, on the subdomain's home only.
+  // The home scrolls as any page does, with no screen-at-a-time paging
+  // (user, 2026-12-16).
   useEffect(() => {
     if (!standalone) {
       return undefined;
@@ -228,14 +228,7 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
-    document.documentElement.classList.add('ai-snap');
-    const detach = attachScreenPager(() => [
-      ...document.querySelectorAll('.ai-concept > .ai-hero, .ai-concept > .ai-more'),
-    ]);
-    return () => {
-      detach();
-      document.documentElement.classList.remove('ai-snap');
-    };
+    return undefined;
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];
