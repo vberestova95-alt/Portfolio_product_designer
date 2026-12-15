@@ -13,7 +13,8 @@ import spotlessUpload from '../assets/cases/spotless-upload.webp';
 import geneticsContrast from '../assets/cases/genetics/genetics-audit-contrast.webp';
 import passReward from '../assets/cases/betboom/detail-reward-deadline.webp';
 import passProfile from '../assets/cases/betboom/entry-progress.webp';
-import hubScreen from '../assets/cases/betboom-hub/k1-hub.webp';
+import hubDark from '../assets/cases/betboom-hub/s3-hub-dark.webp';
+import hubHomeDark from '../assets/cases/betboom-hub-home-dark.webp';
 import kokocMain from '../assets/cases/kokoc-main-desktop.png';
 import iquotoForm from '../assets/cases/iquoto-desktop.png';
 
@@ -61,10 +62,11 @@ export const aiLandingDetails = {
     { src: passProfile, crop: [420, 218, 300] },
     { src: passProfile, crop: [30, 570, 400] },
   ],
+  // The two dark screens (user, 2026-12-16): the hub, then the profile.
   '/betboom-gamification-hub': [
-    { src: hubScreen, crop: [31, 290, 351] },
-    { src: hubScreen, crop: [398, 218, 351] },
-    { src: hubScreen, crop: [405, 608, 343] },
+    { src: hubDark, crop: [0, 330, 780] },
+    { src: hubHomeDark, crop: [278, 560, 516] },
+    { src: hubDark, crop: [0, 900, 780] },
   ],
   '/kokoc-group': [
     { src: kokocMain, crop: [462, 963, 415] },

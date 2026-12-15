@@ -3,7 +3,7 @@ import betboomPassHomeSwitchPoster from '../assets/cases/betboom-pass-home-mobil
 import betboomPassHomeSwitchMov from '../assets/cases/betboom-pass-home-mobile-02-switch.mov';
 import betboomPassHomeSwitchWebm from '../assets/cases/betboom-pass-home-mobile-02-switch.webm';
 import betboomPassHomeWidget from '../assets/cases/betboom-pass-home-mobile-03-widget-open.webp';
-import betboomHubHomeProfile from '../assets/cases/betboom-hub-home-profile.webp';
+import betboomHubHomeDark from '../assets/cases/betboom-hub-home-dark.webp';
 import betboomHubHomeHub from '../assets/cases/betboom-hub-home-hub.webp';
 import betboomFeaturedDesktop from '../assets/cases/betboom-featured-desktop.png';
 import iquotoDesktop from '../assets/cases/iquoto-desktop.png';
@@ -235,8 +235,9 @@ export const cases = [
     surface: 'ink',
     // The way in: the season widget in the profile, then the hub it opens.
     image: {
-      src: betboomHubHomeProfile,
-      alt: 'BetBoom screens: the app profile with the Winter season widget, and the hub in the light theme',
+      // Both screens dark (user, 2026-12-16).
+      src: betboomHubHomeDark,
+      alt: 'BetBoom screens: the app profile with the Winter season widget, and the gamification hub, both in the dark theme',
     },
     frames: [
       {
