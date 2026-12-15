@@ -467,8 +467,11 @@ export function attachHeroMosaic(
   const hoverOnly = reveal === 'hover';
   const light = theme === 'light';
   const ground = light ? paper ?? '#ffffff' : GROUND;
+  // `paper: 'transparent'` leaves the gaps and empty faces clear, so the page
+  // shows through (the AI home's pink wash, user 2026-12-16).
+  const clearGround = ground === 'transparent';
   const copyShade = light
-    ? paper
+    ? paper && !clearGround
       ? [1, 3, 5].map((at) => parseInt(paper.slice(at, at + 2), 16)).join(',')
       : '255,255,255'
     : '6,8,13';
@@ -613,6 +616,16 @@ export function attachHeroMosaic(
 
   const isEmpty = (face) => !face || face.kind === 'void' || face.kind === 'blank';
 
+  // The ground under a square: its paper colour, or cleared.
+  function fillGround(g, x, y, w, h) {
+    if (clearGround) {
+      g.clearRect(x, y, w, h);
+    } else {
+      g.fillStyle = ground;
+      g.fillRect(x, y, w, h);
+    }
+  }
+
   /*
    * Draws a face into `dest` on `g` (the panel by default). `src` is the
    * tile's own box on the panel — layers are cropped there.
@@ -623,8 +636,7 @@ export function attachHeroMosaic(
     }
 
     if (isEmpty(face)) {
-      g.fillStyle = ground;
-      g.fillRect(dest.x, dest.y, dest.w, dest.h);
+      fillGround(g, dest.x, dest.y, dest.w, dest.h);
       return;
     }
 
@@ -927,8 +939,7 @@ export function attachHeroMosaic(
 
     // The cell's ground (the gaps between tiles), then the tile clipped to its rounding.
     ctx.globalAlpha = 1;
-    ctx.fillStyle = ground;
-    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+    fillGround(ctx, cell.x, cell.y, cell.w, cell.h);
 
     if (tile.held) {
       tile.start = 0;
@@ -972,8 +983,16 @@ export function attachHeroMosaic(
     const shade = 0.72 * tile.copy * (tile.board ? (peek ? 0.85 : 0.4) : 1);
 
     if (shade > 0.01) {
-      ctx.fillStyle = `rgba(${copyShade},${Math.min(0.88, shade).toFixed(3)})`;
+      ctx.save();
+      if (clearGround) {
+        // On a clear ground the copy's shade fades the square out instead.
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(0.88, shade).toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(${copyShade},${Math.min(0.88, shade).toFixed(3)})`;
+      }
       ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.restore();
     }
 
     // No outlines anywhere: a solved mosaic flashes warm light over its pieces,
@@ -1051,8 +1070,7 @@ export function attachHeroMosaic(
     const last = cellRect(board.cells[2]);
     const area = { x: first.x, y: first.y, w: last.x + last.w - first.x, h: last.y + last.h - first.y };
 
-    ctx.fillStyle = ground;
-    ctx.fillRect(area.x, area.y, area.w, area.h);
+    fillGround(ctx, area.x, area.y, area.w, area.h);
 
     // Kept to the mosaic's own cells, so no frame of the turn is left behind outside them.
     ctx.save();
@@ -1654,6 +1672,8 @@ export function attachHeroMosaic(
   // A face filled with one flat colour, panel-sized like the photo layers.
   function toneLayer(color) {
     const { layer, ctx } = makeLayer(width, height, dpr);
+    // Cleared first, so a see-through tone stays see-through.
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, width, height);
     return layer;

@@ -957,7 +957,7 @@ button.ai-pill {
 /* The game in the page's own colours: on its paper, the squares a breath
    off it, the copy in its ink and type (user, 2026-12-16). */
 .ai-game .about-card--light {
-  background: var(--ai-paper);
+  background: transparent;
   color: var(--ai-ink);
   font-family: var(--ai-sans);
 }

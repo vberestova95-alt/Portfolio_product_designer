@@ -442,8 +442,10 @@ const HERO_PAIR_BLOCK = '.contact-sheet, .nav-menu.is-open, .contact-menu.is-ope
  * game opens on request — user, 2026-11-18).
  */
 // The AI site's paper, and squares a breath lighter and darker than it.
-const AI_PAPER = '#e3e7e7';
-const AI_TONES = ['#edf0f0', '#d6dcdc'];
+// On the AI home the game lies on the page's pink wash: no paper of its own,
+// the squares a frosted white the wash shows through (user, 2026-12-16).
+const AI_PAPER = 'transparent';
+const AI_TONES = ['rgba(255, 255, 255, 0.55)', 'rgba(255, 255, 255, 0.3)'];
 
 export function AboutSection({ playing = false, light = false }) {
   const text = useUi().home;
