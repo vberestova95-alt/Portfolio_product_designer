@@ -152,8 +152,8 @@ export function AiGame() {
         </div>
       ) : (
         <div className="ai-game__offer">
-          {/* Just the call and the one cube (user, 2026-12-16). */}
-          <h2>Fill the cube</h2>
+          {/* Only the cube, no words (user, 2026-12-16); its label speaks
+              for it to a screen reader. */}
           <button
             type="button"
             className="ai-game__cup"
