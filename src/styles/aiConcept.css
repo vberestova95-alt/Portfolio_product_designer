@@ -1250,3 +1250,27 @@ button.ai-pill {
 .case-page:has(> .ai-end--page:last-child) {
   padding-bottom: 0;
 }
+
+/* On the home the light start of the end wash runs the whole page, held to
+   the screen, so every screen sits on it; the full wash still closes the
+   page at the bottom (user, 2026-12-16). */
+.ai-concept--single {
+  position: relative;
+  isolation: isolate;
+}
+
+.ai-concept--single::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('../assets/ai/end-wash.svg') center / cover no-repeat;
+  opacity: 0.28;
+}
+
+@media (max-aspect-ratio: 4 / 5) {
+  .ai-concept--single::before {
+    background-image: url('../assets/ai/end-wash-tall.svg');
+  }
+}
