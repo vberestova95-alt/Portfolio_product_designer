@@ -786,6 +786,18 @@ button.ai-pill {
   overflow: hidden;
 }
 
+/* The page's one catch (user, 2026-12-16): coming to rest near the UI
+   concepts, it settles on them as one whole screen; everywhere else it
+   scrolls freely. */
+html.ai-catch {
+  scroll-snap-type: y proximity;
+}
+
+html.ai-catch .ai-more--concepts {
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+}
+
 .ai-concepts__title {
   /* The cards under it still take clicks. */
   pointer-events: none;
@@ -921,8 +933,9 @@ button.ai-pill {
     line-height: 1.5;
   }
 
+  /* One whole screen on a phone too, so the catch holds all of it. */
   .ai-more--concepts {
-    height: 72svh;
+    height: 100svh;
     min-height: 460px;
     padding: 0;
   }

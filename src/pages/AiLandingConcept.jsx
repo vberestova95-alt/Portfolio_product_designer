@@ -213,8 +213,8 @@ export function AiLandingConcept({
     return () => window.clearTimeout(timer);
   }, [standalone, single, carousel, active, held, slides]);
 
-  // The home scrolls as any page does, with no screen-at-a-time paging
-  // (user, 2026-12-16).
+  // The home scrolls as any page does, with no screen-at-a-time paging,
+  // but for the one catch on the UI concepts (user, 2026-12-16).
   useEffect(() => {
     if (!standalone) {
       return undefined;
@@ -228,7 +228,10 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
-    return undefined;
+    // One catch: the UI concepts hold the page as one whole screen when it
+    // comes to rest near them (styles: html.ai-catch) (user, 2026-12-16).
+    document.documentElement.classList.add('ai-catch');
+    return () => document.documentElement.classList.remove('ai-catch');
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];
