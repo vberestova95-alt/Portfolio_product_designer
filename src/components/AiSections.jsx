@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { attachAiCube } from '../lib/aiCube.js';
 import { Lightbox } from './Lightbox.jsx';
 import { attachShotField } from '../lib/aiShotField.js';
-import { setWakeSink } from '../lib/aiWake.js';
 import { AboutSection } from '../pages/HomePage.jsx';
 import { WorkList } from './AiConcept.jsx';
 
@@ -104,11 +103,10 @@ export function AiCases({ items, caseStudies }) {
 
 /*
  * The photo game from the main site, opened only on request (user,
- * 2026-11-18): the cube from the top of the page with its lid off, which the
- * cursor's mercury runs into while the pointer is held over it; once it is
- * full, the game opens, already counting, and the mercury keeps away from it
- * (user, 2026-11-18). A click or a key opens it at once, as on touch
- * screens, where there is no mercury to pour.
+ * 2026-11-18): the cube from the top of the page with its lid off. A click,
+ * a tap or a key pours it full of mercury, a ball at a time, and once it is
+ * full the game opens, already counting. The cursor's mercury that used to
+ * pour into it is gone (user, 2026-12-16).
  */
 export function AiGame() {
   const [open, setOpen] = useState(false);
@@ -125,7 +123,6 @@ export function AiGame() {
     if (open) {
       return undefined;
     }
-    const cup = cupRef.current;
     const canvas = canvasRef.current;
     const detach = attachAiCube(canvas, { frosted: true, open: true });
     let balls = 0;
@@ -142,17 +139,7 @@ export function AiGame() {
       }
     };
     landRef.current = land;
-    setWakeSink({
-      area: () => cup.getBoundingClientRect(),
-      // The opening lies in the canvas's upper third.
-      mouth: () => {
-        const box = canvas.getBoundingClientRect();
-        return { x: box.left + box.width / 2, y: box.top + box.height * 0.3, width: box.width * 0.4 };
-      },
-      land,
-    });
     return () => {
-      setWakeSink(null);
       landRef.current = null;
       window.clearTimeout(timer);
       window.clearInterval(pourRef.current);
@@ -172,9 +159,7 @@ export function AiGame() {
           <h2>Got a minute?</h2>
           <p>
             A small puzzle with my film photos: turn the pieces until every picture is whole.{' '}
-            {touch
-              ? 'Tap the cube to fill it with mercury and play.'
-              : 'Hold the cursor over the cube and fill it with mercury to play.'}
+            {touch ? 'Tap the cube to fill it with mercury and play.' : 'Click the cube to fill it with mercury and play.'}
           </p>
           <button
             type="button"

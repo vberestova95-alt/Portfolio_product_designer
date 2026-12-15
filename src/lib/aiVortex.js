@@ -15,14 +15,13 @@
  * attachAiVortex(canvas, { frames, clear, avoid, getFocus, onHover, onPick,
  * onSelect, onSurge }) → cleanup. `onSurge`, if given, is called at the
  * height of every rush; `silk` (the subdomain) leaves out the comets and
- * lets a few beads catch the mouse's mercury drops (lib/aiWake). `frames` are { src, crop, project }, `crop` being
+ * gives the beads a gloss. `frames` are { src, crop, project }, `crop` being
  * [left, top, side] in the image's pixels (the middle square if left out). `clear` is the element
  * the arms start around (the shape), so they never cover it; frames fade out
  * as they pass over the `avoid` elements (the text in the middle).
  */
 
 import { createBeadRenderer } from './aiBeads.js';
-import { setWakeHosts } from './aiWake.js';
 
 const ITEM_COUNT = 44;
 const ARMS = 4;
@@ -492,9 +491,6 @@ export function attachAiVortex(
     context.imageSmoothingQuality = 'high';
     context.drawImage(trail, 0, 0, width, height);
     context.restore();
-    if (origin) {
-      setWakeHosts(hosts);
-    }
   }
 
   function covers(frameAt, x, y, scale) {
@@ -687,8 +683,5 @@ export function attachAiVortex(
     canvas.removeEventListener('pointerleave', onCanvasLeave);
     canvas.removeEventListener('click', onCanvasClick);
     document.removeEventListener('visibilitychange', onVisibility);
-    if (silk) {
-      setWakeHosts([]);
-    }
   };
 }

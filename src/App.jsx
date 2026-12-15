@@ -4,7 +4,6 @@ import { content } from './data/content.js';
 import { geneticsCard, geneticsCaseStudy } from './data/geneticsCase.js';
 import { spotlessCard, spotlessCaseStudy } from './data/spotlessCase.js';
 import { useLanguage, useUi } from './i18n/LanguageContext.jsx';
-import { attachPearlWake } from './lib/aiWake.js';
 import { observeReveal } from './lib/reveal.js';
 import { attachReturnNavigation } from './lib/returnNavigation.js';
 import { AiLandingConcept } from './pages/AiLandingConcept.jsx';
@@ -243,7 +242,6 @@ export function App() {
   useEffect(() => observeReveal(), []);
 
   // On the AI subdomain the mouse leaves a pearl wake on every page.
-  useEffect(() => (AI_ONLY_MODE ? attachPearlWake() : undefined), []);
 
   useEffect(() => {
     if (CASE_ONLY_MODE) {
