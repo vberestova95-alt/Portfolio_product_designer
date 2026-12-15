@@ -111,6 +111,9 @@ const MAX_BOARDS = 3;
  */
 const tileGap = (compact) => (compact ? 2 : 3);
 const tileRadius = (compact) => (compact ? 10 : 14);
+// The glass pieces (the `glass` option) stand further apart and round more.
+const GLASS_GAP = (compact) => (compact ? 6 : 10);
+const GLASS_RADIUS = (compact) => (compact ? 12 : 18);
 const INNER_RADIUS = 3;
 
 // A piece's faces, in the order a click rolls through them.
@@ -451,6 +454,10 @@ export function attachHeroMosaic(
     pairs = null,
     onPair = null,
     pairBlock = '',
+    // Each piece a small glass cube, like the AI site's big one: rounded all
+    // round, a gap of air, a sheen and a light rim, the photo kept sharp
+    // (user, 2026-12-16).
+    glass = false,
   },
 ) {
   if (!canvas) {
@@ -524,6 +531,8 @@ export function attachHeroMosaic(
   const compact = () => window.innerWidth <= 640;
   const pairsHere = () => Boolean(pairs) && compact();
   const tileAt =(row, col) => tiles[row * cols + col];
+  const gapNow = () => (glass ? GLASS_GAP(compact()) : tileGap(compact()));
+  const radiusNow = () => (glass ? GLASS_RADIUS(compact()) : tileRadius(compact()));
 
   function later(fn, ms) {
     const id = window.setTimeout(() => {
@@ -585,15 +594,15 @@ export function attachHeroMosaic(
 
   // The tile inside its cell: half the gap off each side.
   function innerBox(cell) {
-    const half = tileGap(compact()) / 2;
+    const half = gapNow() / 2;
     return { x: cell.x + half, y: cell.y + half, w: cell.w - half * 2, h: cell.h - half * 2 };
   }
 
   // A piece rounds only the corner on the mosaic's outside.
   function radiiFor(tile) {
-    const R = tileRadius(compact());
+    const R = radiusNow();
 
-    if (!tile.board || ((assemble || nav) && !tile.board.assembled)) {
+    if (glass || !tile.board || ((assemble || nav) && !tile.board.assembled)) {
       return R;
     }
 
@@ -666,6 +675,34 @@ export function attachHeroMosaic(
     }
   }
 
+  /*
+   * The glass over a piece, inside its rounded outline on `g`: a sheen from
+   * the top left, a shade towards the bottom right, a faint frost and a light
+   * rim, the way the AI site's big cube reads — the picture stays sharp.
+   */
+  function glassFinish(g, box, radii) {
+    const sheen = g.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.42)');
+    sheen.addColorStop(0.38, 'rgba(255,255,255,0.08)');
+    sheen.addColorStop(0.7, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(20,26,34,0.14)');
+    g.fillStyle = sheen;
+    g.fillRect(box.x, box.y, box.w, box.h);
+
+    // The rim: bright along the top and left, softer round the rest.
+    g.save();
+    g.beginPath();
+    g.roundRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2, radii);
+    const rim = g.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
+    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rim.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+    rim.addColorStop(1, 'rgba(255,255,255,0.7)');
+    g.strokeStyle = rim;
+    g.lineWidth = 2;
+    g.stroke();
+    g.restore();
+  }
+
   // Two scratch canvases a turning square paints its faces into.
   const scratch = [document.createElement('canvas'), document.createElement('canvas')];
 
@@ -692,6 +729,10 @@ export function attachHeroMosaic(
     }
 
     paintFace(face, box, { x: 0, y: 0, w: box.w, h: box.h }, g);
+
+    if (glass && !isEmpty(face)) {
+      glassFinish(g, { x: 0, y: 0, w: box.w, h: box.h }, radii ?? radiusNow());
+    }
 
     if (radii !== undefined) {
       g.restore();
@@ -894,9 +935,32 @@ export function attachHeroMosaic(
         tile.axis,
       );
     } else {
-      ctx.roundRect(box.x, box.y, box.w, box.h, radiiFor(tile));
+      const radii = radiiFor(tile);
+
+      // A glass piece sits a little off the ground, its shadow in the gap.
+      if (glass && !isEmpty(tile.to)) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cell.x, cell.y, cell.w, cell.h);
+        ctx.clip();
+        ctx.shadowColor = 'rgba(20,26,34,0.16)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = ground;
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.w, box.h, radii);
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+      }
+
+      ctx.roundRect(box.x, box.y, box.w, box.h, radii);
       ctx.clip();
       paintFace(tile.to, box, box);
+
+      if (glass && !isEmpty(tile.to)) {
+        glassFinish(ctx, box, radii);
+      }
     }
 
     // The copy's shade; the mosaics take only a little of it — a peek window
@@ -966,6 +1030,9 @@ export function attachHeroMosaic(
       g.roundRect(local.x, local.y, local.w, local.h, radiiFor(tile));
       g.clip();
       paintFace(tile.to, own, local, g);
+      if (glass && !isEmpty(tile.to)) {
+        glassFinish(g, local, radiiFor(tile));
+      }
       g.restore();
     });
 
@@ -1741,12 +1808,12 @@ export function attachHeroMosaic(
       const gameCells = boards.flatMap((board) => board.cells);
       const col = gameCells.length ? Math.max(0, Math.min(...gameCells.map((t) => t.col)) - 1) : 0;
       const row = gameCells.length ? Math.min(...gameCells.map((t) => t.row)) : firstRow;
-      const half = tileGap(compact()) / 2;
+      const half = gapNow() / 2;
       badge.style.left = `${col * size + half}px`;
       badge.style.top = `${row * size + half}px`;
       badge.style.width = `${size - half * 2}px`;
       badge.style.height = `${size - half * 2}px`;
-      badge.style.borderRadius = `${tileRadius(compact())}px`;
+      badge.style.borderRadius = `${radiusNow()}px`;
     }
 
     // Nav: the mosaics are all there is — unless they keep the grey ground.
@@ -1865,12 +1932,12 @@ export function attachHeroMosaic(
       return null;
     }
 
-    const half = tileGap(compact()) / 2;
+    const half = gapNow() / 2;
     copy.style.left = `${plate.col * size + half}px`;
     copy.style.top = `${plate.row * size + half}px`;
     copy.style.width = `${plate.cols * size - half * 2}px`;
     copy.style.height = `${plate.rows * size - half * 2}px`;
-    copy.style.borderRadius = `${tileRadius(compact())}px`;
+    copy.style.borderRadius = `${radiusNow()}px`;
     copy.style.setProperty(
       '--copy-inset',
       `${Math.max(16, anchor.getBoundingClientRect().left - rect.left)}px`,

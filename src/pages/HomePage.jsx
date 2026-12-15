@@ -503,7 +503,7 @@ export function AboutSection({ playing = false, light = false }) {
         // `light`: in the AI site's own colours, not the main site's black
         // card (user, 2026-12-16).
         tones: light ? AI_TONES : PLAIN_TONES,
-        ...(light ? { theme: 'light', paper: AI_PAPER } : {}),
+        ...(light ? { theme: 'light', paper: AI_PAPER, glass: true } : {}),
         shade: aboutShade,
         onSolve: handleSolve,
         badge: scoreRef.current,
