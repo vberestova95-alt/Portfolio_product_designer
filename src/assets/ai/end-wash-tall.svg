@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 2048" preserveAspectRatio="xMidYMid slice">
+  <!-- The phone's end wash, laid out as the user's (portrait) reference
+       (2026-12-16): the ribbon down from the top, round a pink glow to the
+       left, then out to the right; lilac and pink below; white around. -->
+  <defs>
+    <filter id="halo" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="90"/>
+    </filter>
+    <filter id="band" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="55"/>
+    </filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="65"/>
+    </filter>
+  </defs>
+  <rect width="1152" height="2048" fill="#f7f8fb"/>
+  <g filter="url(#halo)" fill="none" stroke-linecap="round">
+    <ellipse cx="60" cy="1200" rx="260" ry="320" fill="#fbe8f2" stroke="none"/>
+    <path d="M 620 120 C 300 250 120 500 260 820 C 380 1080 520 1150 760 1220 C 950 1270 1100 1260 1300 1240"
+          stroke="#a9c8ee" stroke-width="520"/>
+  </g>
+  <g filter="url(#band)" fill="none" stroke-linecap="round">
+    <path d="M 620 120 C 300 250 120 500 260 820 C 380 1080 520 1150 760 1220 C 950 1270 1100 1260 1300 1240"
+          stroke="#5f97de" stroke-width="330"/>
+    <path d="M 640 200 C 560 210 470 240 420 280" stroke="#3f85da" stroke-width="180"/>
+    <path d="M 420 1080 C 560 1160 700 1180 820 1170" stroke="#3a86dc" stroke-width="190"/>
+    <path d="M 300 1500 C 500 1560 760 1560 1000 1480" stroke="#8f9ee6" stroke-width="300"/>
+  </g>
+  <g filter="url(#glow)">
+    <ellipse cx="400" cy="650" rx="260" ry="230" fill="#a29fec"/>
+    <ellipse cx="360" cy="660" rx="180" ry="160" fill="#f6b2da"/>
+    <ellipse cx="680" cy="1620" rx="260" ry="150" fill="#e8b8e6"/>
+  </g>
+</svg>
