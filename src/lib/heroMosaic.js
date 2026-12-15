@@ -985,9 +985,10 @@ export function attachHeroMosaic(
     if (shade > 0.01) {
       ctx.save();
       if (clearGround) {
-        // On a clear ground the copy's shade fades the square out instead.
+        // On a clear ground the copy's shade fades the square out instead,
+        // further, so the copy reads on the page's own colour.
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = `rgba(0,0,0,${Math.min(0.88, shade).toFixed(3)})`;
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(1, shade * 1.6).toFixed(3)})`;
       } else {
         ctx.fillStyle = `rgba(${copyShade},${Math.min(0.88, shade).toFixed(3)})`;
       }

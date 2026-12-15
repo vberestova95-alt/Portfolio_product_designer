@@ -971,7 +971,8 @@ button.ai-pill {
 }
 
 .ai-game .about-card--light .about-card__copy p {
-  color: var(--ai-mute);
+  /* A step darker than the page's mute, to read on the pink. */
+  color: rgba(11, 12, 12, 0.66);
   text-shadow: none;
 }
 
@@ -1173,4 +1174,10 @@ button.ai-pill {
 .ai-foot .privacy-links a,
 .ai-foot .privacy-links button {
   text-decoration: none;
+}
+
+/* The squares sink into the wash towards the bottom (user, 2026-12-16). */
+.ai-game .about-card--light .hero-mosaic {
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 40%, transparent 96%);
 }
