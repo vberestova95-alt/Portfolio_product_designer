@@ -209,7 +209,8 @@ export function App() {
         ...productWork,
         ...AI_SITE_AI_PATHS.map(cardFor)
           .filter(Boolean)
-          .map((item) => ({ ...item, ai: true })),
+          // Marked as Fluffy Chumb is, by the sparkle by the title (user, 2026-12-16).
+          .map((item) => ({ ...item, ai: true, aiMark: true })),
       ]
     : [...aiProjects.items, spotlessCard, geneticsCard];
   // The landing's hero shows frames from each case, found by the card's link.
