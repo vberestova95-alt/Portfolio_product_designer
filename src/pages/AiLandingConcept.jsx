@@ -3,7 +3,8 @@ import { ConceptHeader, CubeShape, projectFrames } from '../components/AiConcept
 import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 // The photo on all six faces of the cube, laid out as lib/cubeNet.js says.
-import profileCube from '../assets/intro/profile-cube.jpg';
+// A film portrait of hers (user, 2026-12-16; BoxLab31).
+import profileCube from '../assets/intro/profile-cube-film.jpg';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
