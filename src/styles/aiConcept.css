@@ -1250,9 +1250,3 @@ button.ai-pill {
 .case-page:has(> .ai-end--page:last-child) {
   padding-bottom: 0;
 }
-
-/* On the home the wash stays as light as where it begins, right to the end
-   (user, 2026-12-16). */
-.ai-end:not(.ai-end--page)::before {
-  opacity: 0.4;
-}
