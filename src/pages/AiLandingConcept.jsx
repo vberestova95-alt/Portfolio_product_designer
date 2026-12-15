@@ -65,6 +65,52 @@ function ArrowIcon() {
  * (components/AiSections) — the concepts, the cases as a list (unless the
  * first screen already is one) and the game.
  */
+
+/*
+ * The one catch on the home (user, 2026-12-16): the page never comes to rest
+ * with an edge of the UI concepts' block on screen. Stopped with more than
+ * half of it showing, it settles on the block as one whole screen; with less,
+ * it moves on until the block's edge is just off the screen.
+ */
+const CATCH_QUIET_MS = 140;
+
+function attachConceptsCatch() {
+  let timer = 0;
+  function settle() {
+    const block = document.querySelector('.ai-more--concepts');
+    if (!block) {
+      return;
+    }
+    const box = block.getBoundingClientRect();
+    const screen = window.innerHeight;
+    // Both edges off the screen, or the block wholly off it: nothing to do.
+    const topShows = box.top > 1 && box.top < screen - 1;
+    const footShows = box.bottom > 1 && box.bottom < screen - 1;
+    if (!topShows && !footShows) {
+      return;
+    }
+    const shown = Math.min(box.bottom, screen) - Math.max(box.top, 0);
+    let by;
+    if (shown > screen / 2) {
+      by = box.top;
+    } else if (topShows) {
+      by = box.top - screen;
+    } else {
+      by = box.bottom;
+    }
+    window.scrollBy({ top: by, behavior: 'smooth' });
+  }
+  const onScroll = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(settle, CATCH_QUIET_MS);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('scroll', onScroll);
+  };
+}
+
 export function AiLandingConcept({
   page,
   projects,
@@ -228,10 +274,7 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
-    // One catch: the UI concepts hold the page as one whole screen when it
-    // comes to rest near them (styles: html.ai-catch) (user, 2026-12-16).
-    document.documentElement.classList.add('ai-catch');
-    return () => document.documentElement.classList.remove('ai-catch');
+    return attachConceptsCatch();
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];
