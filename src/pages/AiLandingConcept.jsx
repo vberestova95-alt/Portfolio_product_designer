@@ -187,6 +187,36 @@ function attachConceptsCatch() {
   };
 }
 
+/*
+ * How far down the home the reader is, 0 at the top to 1 at the end, as
+ * --ai-wash on the root: the light wash under the page deepens with it, so
+ * the top stays near the page's grey (user, 2026-12-16).
+ */
+function attachWashDepth() {
+  const root = document.documentElement;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const room = root.scrollHeight - window.innerHeight;
+    const depth = room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
+    root.style.setProperty('--ai-wash', depth.toFixed(3));
+  };
+  const onScroll = () => {
+    if (!frame) {
+      frame = window.requestAnimationFrame(update);
+    }
+  };
+  update();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  return () => {
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    root.style.removeProperty('--ai-wash');
+  };
+}
+
 export function AiLandingConcept({
   page,
   projects,
@@ -350,7 +380,12 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
-    return attachConceptsCatch();
+    const detachWash = attachWashDepth();
+    const detachCatch = attachConceptsCatch();
+    return () => {
+      detachWash();
+      detachCatch();
+    };
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];

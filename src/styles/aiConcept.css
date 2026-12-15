@@ -1266,7 +1266,9 @@ button.ai-pill {
   z-index: -1;
   pointer-events: none;
   background: url('../assets/ai/end-wash.svg') center / cover no-repeat;
-  opacity: 0.28;
+  /* Almost the page's grey at the top, the light wash deeper down: the
+     page sets --ai-wash from 0 to 1 as it scrolls (AiLandingConcept). */
+  opacity: calc(0.04 + 0.26 * var(--ai-wash, 0));
 }
 
 @media (max-aspect-ratio: 4 / 5) {
