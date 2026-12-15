@@ -66,143 +66,6 @@ function ArrowIcon() {
  * first screen already is one) and the game.
  */
 
-/*
- * The one catch on the home (user, 2026-12-16): the page never comes to rest
- * with an edge of the UI concepts' block on screen, and it never pulls against
- * the reader. When the scroll stops with an edge showing, the page glides on
- * the way it was going: heading into the block, it settles on the block as
- * one whole screen; heading out of it, it carries on until the block is just
- * off the screen. Any new wheel, touch or key stops the glide at once.
- */
-const CATCH_QUIET_MS = 160;
-
-function glideTime(distance) {
-  return Math.min(900, 420 + Math.abs(distance) * 0.45);
-}
-
-function ease(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
-
-function attachConceptsCatch() {
-  let timer = 0;
-  let frame = 0;
-  let gliding = false;
-  let touching = false;
-  let lastY = window.scrollY;
-  let heading = 1;
-
-  function stopGlide() {
-    if (frame) {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-    }
-    gliding = false;
-  }
-
-  function glide(by) {
-    const from = window.scrollY;
-    const time = glideTime(by);
-    const start = performance.now();
-    gliding = true;
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / time);
-      window.scrollTo({ top: from + by * ease(t), behavior: 'instant' });
-      if (t < 1) {
-        frame = window.requestAnimationFrame(tick);
-      } else {
-        frame = 0;
-        gliding = false;
-        lastY = window.scrollY;
-      }
-    };
-    frame = window.requestAnimationFrame(tick);
-  }
-
-  function settle() {
-    if (touching || gliding) {
-      return;
-    }
-    const block = document.querySelector('.ai-more--concepts');
-    if (!block) {
-      return;
-    }
-    const box = block.getBoundingClientRect();
-    const screen = window.innerHeight;
-    const topShows = box.top > 1 && box.top < screen - 1;
-    const footShows = box.bottom > 1 && box.bottom < screen - 1;
-    if (!topShows && !footShows) {
-      return;
-    }
-    let by;
-    if (heading > 0) {
-      // Going down: into the block from above, out of it past its foot.
-      by = topShows ? box.top : box.bottom;
-    } else {
-      // Going up: into the block from below, out of it past its top.
-      by = footShows ? box.bottom - screen : box.top - screen;
-    }
-    if (Math.abs(by) > 1) {
-      glide(by);
-    }
-  }
-
-  const wait = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(settle, CATCH_QUIET_MS);
-  };
-  const onScroll = () => {
-    if (gliding) {
-      return;
-    }
-    const y = window.scrollY;
-    if (y !== lastY) {
-      heading = y > lastY ? 1 : -1;
-      lastY = y;
-    }
-    wait();
-  };
-  // The reader's own hand always wins over the glide.
-  const onHand = (event) => {
-    if (gliding) {
-      stopGlide();
-      lastY = window.scrollY;
-    }
-    if (event?.deltaY) {
-      heading = event.deltaY > 0 ? 1 : -1;
-    }
-  };
-  const onTouchStart = () => {
-    touching = true;
-    onHand();
-  };
-  const onTouchEnd = () => {
-    touching = false;
-    wait();
-  };
-  const onKey = (event) => {
-    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
-      onHand();
-    }
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('wheel', onHand, { passive: true });
-  window.addEventListener('touchstart', onTouchStart, { passive: true });
-  window.addEventListener('touchend', onTouchEnd, { passive: true });
-  window.addEventListener('touchcancel', onTouchEnd, { passive: true });
-  window.addEventListener('keydown', onKey);
-  return () => {
-    window.clearTimeout(timer);
-    stopGlide();
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('wheel', onHand);
-    window.removeEventListener('touchstart', onTouchStart);
-    window.removeEventListener('touchend', onTouchEnd);
-    window.removeEventListener('touchcancel', onTouchEnd);
-    window.removeEventListener('keydown', onKey);
-  };
-}
-
 export function AiLandingConcept({
   page,
   projects,
@@ -351,8 +214,8 @@ export function AiLandingConcept({
     return () => window.clearTimeout(timer);
   }, [standalone, single, carousel, active, held, slides]);
 
-  // The home scrolls as any page does, with no screen-at-a-time paging,
-  // but for the one catch on the UI concepts (user, 2026-12-16).
+  // The home scrolls as any page does, with no paging and no catch
+  // (user, 2026-12-16: any catch fought the scroll).
   useEffect(() => {
     if (!standalone) {
       return undefined;
@@ -366,7 +229,6 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
-    return attachConceptsCatch();
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];
