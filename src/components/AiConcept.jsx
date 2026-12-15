@@ -114,8 +114,8 @@ function Sparkle({ size = 12 }) {
  * The cases as a plain list, for those who would rather not ride the
  * carousel: each title over a line, its one-line pitch beside it, and a
  * preview of the case following the pointer along the list. The work built
- * with AI (`ai` on the item) follows the product work a step apart, each
- * with a small tag over its title (user, 2026-12-05).
+ * with AI (`ai` on the item) follows the product work a step apart; it and
+ * Fluffy Chumb (`aiMark`) carry a sparkle by the title (user, 2026-12-16).
  */
 // The figures a case leads with: its hero numbers, less the ones it cannot
 // show (NDA).
@@ -139,6 +139,9 @@ export function WorkList({ items, caseStudies = {} }) {
     }
     const box = preview.parentElement.getBoundingClientRect();
     preview.style.transform = `translate(${event.clientX - box.left}px, ${event.clientY - box.top}px)`;
+    // Where it would run off the right edge, it goes to the cursor's left.
+    const room = window.innerWidth - event.clientX - 24 > preview.offsetWidth;
+    preview.style.setProperty('--preview-x', room ? '24px' : 'calc(-100% - 24px)');
   }
 
   function show(event, item) {
@@ -173,12 +176,6 @@ export function WorkList({ items, caseStudies = {} }) {
                   onPointerMove={move}
                 >
                   <span className="ai-list__name">
-                    {item.ai ? (
-                      <span className="ai-list__tag">
-                        <Sparkle />
-                        Created by AI
-                      </span>
-                    ) : null}
                     <span className="ai-list__title">
                       {item.title}
                       {item.aiMark ? (

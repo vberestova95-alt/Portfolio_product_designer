@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { attachAiCube } from '../lib/aiCube.js';
+import { Lightbox } from './Lightbox.jsx';
 import { attachShotField } from '../lib/aiShotField.js';
 import { setWakeSink } from '../lib/aiWake.js';
 import { AboutSection } from '../pages/HomePage.jsx';
@@ -17,10 +18,22 @@ import { WorkList } from './AiConcept.jsx';
 const POUR_TAP_MS = 70;
 const CUP_BALLS = 40;
 
-// Squares cut from the Dribbble shots (lib/aiShotField.js lays them out).
-const CONCEPT_TILES = Object.values(
-  import.meta.glob('../assets/concepts/tiles/*.webp', { eager: true, import: 'default' }),
-);
+// Squares cut from the Dribbble shots (lib/aiShotField.js lays them out),
+// each with its whole shot, which a click opens (user, 2026-12-16).
+const TILE_FILES = import.meta.glob('../assets/concepts/tiles/*.webp', {
+  eager: true,
+  import: 'default',
+});
+const SHOT_FILES = import.meta.glob('../assets/concepts/*.{png,jpg,webp}', {
+  eager: true,
+  import: 'default',
+});
+const shotName = (path) => path.split('/').pop().replace(/\.\w+$/, '');
+const CONCEPTS = Object.entries(TILE_FILES).map(([path, tile]) => {
+  const name = shotName(path);
+  const whole = Object.entries(SHOT_FILES).find(([shot]) => shotName(shot) === name)?.[1];
+  return { tile, src: whole ?? tile, alt: `UI concept: ${name.replace(/-/g, ' ')}` };
+});
 
 function SectionTitle({ title, children = null }) {
   return (
@@ -56,13 +69,22 @@ export function AiExperience({ experiences }) {
 // The concepts as an endless field, the section's name set large beneath it.
 export function AiConcepts() {
   const canvasRef = useRef(null);
+  const [open, setOpen] = useState(null);
 
-  useEffect(() => attachShotField(canvasRef.current, { photos: CONCEPT_TILES }), []);
+  useEffect(
+    () =>
+      attachShotField(canvasRef.current, {
+        photos: CONCEPTS.map((concept) => concept.tile),
+        onPick: (index) => setOpen(CONCEPTS[index]),
+      }),
+    [],
+  );
 
   return (
     <section className="ai-more ai-more--concepts" aria-label="UI concepts" data-no-wake>
       <h2 className="ai-concepts__title">UI concepts</h2>
       <canvas className="ai-concepts__field" ref={canvasRef} aria-hidden="true" />
+      {open ? <Lightbox src={open.src} alt={open.alt} onClose={() => setOpen(null)} /> : null}
       <a className="ai-pill ai-concepts__link" href="/design-concepts">
         All concepts
       </a>
