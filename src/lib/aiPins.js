@@ -10,13 +10,18 @@ const FLOAT_SCROLL = 24;
 // Half the plate's height: its middle stays on the logo's line.
 const HALF_PLATE = 25;
 
-export function attachFloatingStart(plate) {
+// `float: false` (the inner pages, user 2026-12-16): the logo and links
+// scroll away with the page; only the contacts' plate stays pinned.
+export function attachFloatingStart(plate, { float: floats = true } = {}) {
   if (!plate || typeof window === 'undefined') {
     return undefined;
   }
   const wide = window.matchMedia(`(min-width: ${FLOAT_MIN_WIDTH}px)`);
   const root = document.documentElement;
   root.classList.add('ai-pins');
+  if (!floats) {
+    return () => root.classList.remove('ai-pins');
+  }
   let floating = false;
   let frame = 0;
 
