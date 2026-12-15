@@ -12,6 +12,8 @@
   --ai-mute: rgba(11, 12, 12, 0.45);
   --ai-line: rgba(11, 12, 12, 0.14);
   --ai-blue: #2550ff;
+  /* The hover colour on this site: a pink leaning to red (user, 2026-12-16). */
+  --ai-rose: #ec2f63;
   --ai-sans: 'Manrope', sans-serif;
   --ai-gutter: clamp(16px, 2vw, 28px);
 
@@ -74,7 +76,7 @@
 }
 
 .ai-header__nav a:hover {
-  color: var(--ai-blue);
+  color: var(--ai-rose);
 }
 
 /* The main site's header, laid over the hero the way the subdomain's is. */
@@ -103,7 +105,7 @@
 
 .ai-pill:hover {
   transform: translateY(-1px);
-  background: var(--ai-blue);
+  background: var(--ai-rose);
 }
 
 button.ai-pill {
@@ -125,7 +127,7 @@ button.ai-pill {
 }
 
 .ai-pill--ghost:hover {
-  background: var(--ai-ink);
+  background: var(--ai-rose);
   color: var(--ai-paper) !important;
 }
 
@@ -288,6 +290,7 @@ button.ai-pill {
 
 .ai-hero__arrow:hover {
   background: rgba(255, 255, 255, 0.85);
+  color: var(--ai-rose);
 }
 
 .ai-hero__arrow:focus-visible {
@@ -721,7 +724,7 @@ button.ai-pill {
 }
 
 .ai-more__link:hover {
-  color: var(--ai-blue);
+  color: var(--ai-rose);
 }
 
 /* Experience: company and role on the left, what I did on the right. */
@@ -1116,7 +1119,7 @@ button.ai-pill {
 /* The page's end: a light pink wash rising from the very bottom, under the
    game, and a small footer on it (user, 2026-12-16). */
 .ai-end {
-  background: linear-gradient(180deg, rgba(246, 205, 226, 0) 35%, rgba(246, 205, 226, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(236, 47, 99, 0) 35%, rgba(236, 47, 99, 0.3) 100%);
 }
 
 .ai-foot {
@@ -1149,7 +1152,7 @@ button.ai-pill {
 .ai-foot button:hover,
 .ai-foot a:focus-visible,
 .ai-foot button:focus-visible {
-  color: #ec2f63;
+  color: var(--ai-rose);
 }
 
 .ai-foot__links,

@@ -7657,3 +7657,34 @@ html .ai-header__start--plate.is-floating {
   padding-bottom: 6px;
   border-bottom: 1px solid rgba(11, 12, 12, 0.12);
 }
+
+/* On the AI site every button hovers in one pink leaning to red, the colour
+   of the wash at the page's end (user, 2026-12-16). */
+html.ai-site {
+  --ai-rose: #ec2f63;
+}
+
+html.ai-site .fx-panel__open.fx-panel__open--primary:hover,
+html.ai-site .fx-panel__open.fx-panel__open--primary[aria-expanded='true'] {
+  background: var(--ai-rose);
+}
+
+html.ai-site .fx-panel__open.fx-panel__open--secondary:hover {
+  color: var(--ai-rose);
+  box-shadow: inset 0 0 0 1px var(--ai-rose);
+}
+
+html.ai-site .ai-header__pages a:hover {
+  color: var(--ai-rose);
+  background: rgba(236, 47, 99, 0.08);
+}
+
+html.ai-site .ai-header__pages a:active {
+  color: var(--ai-rose);
+  background: rgba(236, 47, 99, 0.16);
+}
+
+html.ai-site .fx-panel__link:hover,
+html.ai-site .fx-panel__link:active {
+  color: var(--ai-rose);
+}
