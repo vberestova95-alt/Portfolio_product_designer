@@ -676,31 +676,52 @@ export function attachHeroMosaic(
   }
 
   /*
-   * The glass over a piece, inside its rounded outline on `g`: a sheen from
-   * the top left, a shade towards the bottom right, a faint frost and a light
-   * rim, the way the AI site's big cube reads — the picture stays sharp.
+   * The glass over a piece, inside its rounded outline on `g`, the way the
+   * AI site's big cube reads: the picture a little soft under it (GLASS_BLUR,
+   * set where the face is painted), a sheen from the top left, a deep shade
+   * into the bottom right and a soft inner glow that gives it body, and only
+   * a hairline rim (user, 2026-12-16: lighter rims, more body inside).
    */
   function glassFinish(g, box, radii) {
     const sheen = g.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.42)');
-    sheen.addColorStop(0.38, 'rgba(255,255,255,0.08)');
-    sheen.addColorStop(0.7, 'rgba(255,255,255,0)');
-    sheen.addColorStop(1, 'rgba(20,26,34,0.14)');
+    sheen.addColorStop(0, 'rgba(255,255,255,0.38)');
+    sheen.addColorStop(0.35, 'rgba(255,255,255,0.1)');
+    sheen.addColorStop(0.62, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(20,26,34,0.2)');
     g.fillStyle = sheen;
     g.fillRect(box.x, box.y, box.w, box.h);
 
-    // The rim: bright along the top and left, softer round the rest.
+    // Body: the glass thickens towards the edges, lighter than the middle.
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    const body = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.28, cx, cy, Math.max(box.w, box.h) * 0.72);
+    body.addColorStop(0, 'rgba(255,255,255,0)');
+    body.addColorStop(1, 'rgba(255,255,255,0.22)');
+    g.fillStyle = body;
+    g.fillRect(box.x, box.y, box.w, box.h);
+
+    // A hairline rim.
     g.save();
     g.beginPath();
-    g.roundRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2, radii);
-    const rim = g.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
-    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
-    rim.addColorStop(0.55, 'rgba(255,255,255,0.45)');
-    rim.addColorStop(1, 'rgba(255,255,255,0.7)');
-    g.strokeStyle = rim;
-    g.lineWidth = 2;
+    g.roundRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1, radii);
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = 1;
     g.stroke();
     g.restore();
+  }
+
+  // How soft the picture sits under the glass, in CSS pixels.
+  const GLASS_BLUR = 'blur(1.2px)';
+
+  // Paints a face, softened under the glass on a glass piece.
+  function paintGlassFace(face, src, dest, g) {
+    if (glass && !isEmpty(face) && 'filter' in g) {
+      g.filter = GLASS_BLUR;
+      paintFace(face, src, dest, g);
+      g.filter = 'none';
+    } else {
+      paintFace(face, src, dest, g);
+    }
   }
 
   // Two scratch canvases a turning square paints its faces into.
@@ -728,7 +749,7 @@ export function attachHeroMosaic(
       g.clip();
     }
 
-    paintFace(face, box, { x: 0, y: 0, w: box.w, h: box.h }, g);
+    paintGlassFace(face, box, { x: 0, y: 0, w: box.w, h: box.h }, g);
 
     if (glass && !isEmpty(face)) {
       glassFinish(g, { x: 0, y: 0, w: box.w, h: box.h }, radii ?? radiusNow());
@@ -937,26 +958,9 @@ export function attachHeroMosaic(
     } else {
       const radii = radiiFor(tile);
 
-      // A glass piece sits a little off the ground, its shadow in the gap.
-      if (glass && !isEmpty(tile.to)) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(cell.x, cell.y, cell.w, cell.h);
-        ctx.clip();
-        ctx.shadowColor = 'rgba(20,26,34,0.16)';
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 2;
-        ctx.fillStyle = ground;
-        ctx.beginPath();
-        ctx.roundRect(box.x, box.y, box.w, box.h, radii);
-        ctx.fill();
-        ctx.restore();
-        ctx.beginPath();
-      }
-
       ctx.roundRect(box.x, box.y, box.w, box.h, radii);
       ctx.clip();
-      paintFace(tile.to, box, box);
+      paintGlassFace(tile.to, box, box, ctx);
 
       if (glass && !isEmpty(tile.to)) {
         glassFinish(ctx, box, radii);
@@ -1029,7 +1033,7 @@ export function attachHeroMosaic(
       g.beginPath();
       g.roundRect(local.x, local.y, local.w, local.h, radiiFor(tile));
       g.clip();
-      paintFace(tile.to, own, local, g);
+      paintGlassFace(tile.to, own, local, g);
       if (glass && !isEmpty(tile.to)) {
         glassFinish(g, local, radiiFor(tile));
       }

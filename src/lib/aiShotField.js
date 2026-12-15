@@ -33,13 +33,12 @@ const INSET = 0.74;
 // meets the shot along a seam (user, 2026-12-16). How much, on average, one
 // edge pixel may differ from the next, summed over r, g and b.
 const SMOOTH_EDGE = 6;
-// Each card lifts off the page on a soft shadow and has a faint darker rim,
-// so a light shot never melts into the light page (user, 2026-12-16): how far
-// the mesh reaches past the card to hold the shadow, how far down the shadow
-// falls, and how dark it is.
-const GROW = 1.16;
-const SHADOW_DROP = 0.05;
-const SHADOW = 0.16;
+// No shadow under the cards (user, 2026-12-16): the mesh keeps to the card,
+// and only a faint darker rim inside the outline parts a light shot from the
+// light page.
+const GROW = 1;
+const SHADOW_DROP = 0;
+const SHADOW = 0;
 const PLAIN_EDGE = 30;
 const LIGHT_EDGE = 0.5;
 const ASPECT = 3 / 4;
