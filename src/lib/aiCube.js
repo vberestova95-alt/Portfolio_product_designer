@@ -233,17 +233,18 @@ void main() {
   // opening catches the light.
   // More glass (user, 2026-12-16): the walls thinner and clearer, the page
   // showing through, brighter and faintly pearly towards their edges.
-  cover = 0.3 + fresnel * 0.55;
+  // Clearer still while empty (user, 2026-12-16).
+  cover = 0.04 + fresnel * 0.3;
   glass = mix(glass, shellHue(dot(normal, light) * 0.35 + fresnel * 0.6 + time * 0.02), 0.08 + 0.3 * fresnel);
   vec3 q = turn * surface;
   float within = 1.0 - smoothstep(0.0, 0.02, abs(hollow(q)) - abs(roundBox(q, vec3(0.6), 0.2)) + 0.01);
   float side = 0.9 + 0.1 * max(dot(normal, light), 0.0);
   float deep = mix(0.94, 1.0, smoothstep(-0.5, 0.55, q.y));
   glass = mix(glass, vec3(0.97, 0.96, 1.0) * side * deep, within);
-  cover = mix(cover, 0.22 + fresnel * 0.5, within);
+  cover = mix(cover, 0.04 + fresnel * 0.25, within);
   float rim = smoothstep(0.42, 0.5, q.y) * (1.0 - within);
-  glass = mix(glass, vec3(1.0), rim * 0.85);
-  cover = max(cover, rim);
+  glass = mix(glass, vec3(1.0), rim * 0.7);
+  cover = max(cover, rim * 0.4);
   // Through the walls, the mercury dimmed by the frost.
   if (coreHit > 0.0) {
     vec3 seen = mercury(surface + inside * (coreHit + 0.01), inside, light);
