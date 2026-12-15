@@ -114,10 +114,6 @@ export function AiGame() {
   const canvasRef = useRef(null);
   const landRef = useRef(null);
   const pourRef = useRef(0);
-  // A touch screen has no cursor to hold over the cube: a tap pours it full.
-  const [touch] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches,
-  );
 
   useEffect(() => {
     if (open) {
@@ -156,11 +152,8 @@ export function AiGame() {
         </div>
       ) : (
         <div className="ai-game__offer">
-          <h2>Got a minute?</h2>
-          <p>
-            A small puzzle with my film photos: turn the pieces until every picture is whole.{' '}
-            {touch ? 'Tap the cube to fill it with mercury and play.' : 'Click the cube to fill it with mercury and play.'}
-          </p>
+          {/* Just the call and the one cube (user, 2026-12-16). */}
+          <h2>Fill the cube</h2>
           <button
             type="button"
             className="ai-game__cup"

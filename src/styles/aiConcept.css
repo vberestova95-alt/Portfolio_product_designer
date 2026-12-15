@@ -869,7 +869,8 @@ button.ai-pill {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
-  width: clamp(200px, 22vw, 300px);
+  /* Half as large again as it was (user, 2026-12-16). */
+  width: clamp(300px, 33vw, 450px);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -952,7 +953,7 @@ button.ai-pill {
   }
 
   .ai-game__cup {
-    width: 180px;
+    width: 270px;
   }
 }
 
