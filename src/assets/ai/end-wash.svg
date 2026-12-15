@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- The page's end wash after the user's reference (2026-12-16): one thick
+       blue ribbon winding through, pink glowing inside its turns, white around. -->
+  <defs>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="70"/>
+    </filter>
+    <filter id="softer" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="110"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="1000" fill="#f5f7fa"/>
+  <g filter="url(#softer)">
+    <ellipse cx="1350" cy="200" rx="420" ry="200" fill="#ffffff"/>
+    <ellipse cx="200" cy="880" rx="420" ry="220" fill="#fbe6f1"/>
+  </g>
+  <g filter="url(#soft)" fill="none" stroke-linecap="round">
+    <!-- The ribbon: in from the top, round to the left, out to the right. -->
+    <path d="M 980 -120 C 760 120 260 120 230 420 C 200 700 620 640 900 600 C 1200 560 1450 620 1750 700"
+          stroke="#5d9ae0" stroke-width="300"/>
+    <path d="M 900 600 C 1200 560 1450 620 1750 700" stroke="#3f88dc" stroke-width="200"/>
+    <path d="M 760 60 C 560 120 420 160 360 260" stroke="#5b8fdc" stroke-width="160"/>
+  </g>
+  <g filter="url(#soft)">
+    <!-- Lilac where the ribbon turns, pink glowing in its bends. -->
+    <ellipse cx="420" cy="430" rx="260" ry="170" fill="#a8a6ec"/>
+    <ellipse cx="360" cy="420" rx="170" ry="120" fill="#f4b6dc"/>
+    <ellipse cx="820" cy="860" rx="380" ry="140" fill="#b9a8ea"/>
+    <ellipse cx="900" cy="900" rx="240" ry="100" fill="#f1c6e6"/>
+  </g>
+</svg>
