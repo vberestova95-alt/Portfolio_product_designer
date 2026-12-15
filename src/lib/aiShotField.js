@@ -9,8 +9,10 @@
  * Without WebGL the cards lie on a flat plane tipped back like a runway,
  * which keeps them true rectangles with nothing but foreshortening.
  *
- * attachShotField(canvas, { photos }) → cleanup. Still under
- * prefers-reduced-motion; asleep while off screen.
+ * attachShotField(canvas, { photos, onPick }) → cleanup. Still under
+ * prefers-reduced-motion; asleep while off screen. A click on a card calls
+ * onPick(index into `photos`), and the pointer shows a hand over one (user,
+ * 2026-12-16: a shot opens whole).
  */
 
 // The grid's step across, as a share of the screen, and the card's width in
@@ -311,7 +313,7 @@ function createGlCards(canvas) {
   };
 }
 
-export function attachShotField(canvas, { photos = [] } = {}) {
+export function attachShotField(canvas, { photos = [], onPick = null } = {}) {
   if (!canvas || !photos.length) {
     return () => {};
   }
@@ -333,6 +335,10 @@ export function attachShotField(canvas, { photos = [] } = {}) {
   let loading = null;
   let last = performance.now();
   let travel = { x: 0, y: 0 };
+  // Which of `photos` each loaded shot is, and the ball as last drawn, in
+  // CSS pixels, to find the card under the pointer.
+  let shown = [];
+  let drawn = null;
 
   function resize() {
     ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -385,8 +391,11 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     // Only cards with some part still on the near side of the ball.
     const rows = Math.ceil((reach * Math.PI) / 2 / grid.rowStep) + 1;
     const columns = Math.ceil((reach * Math.PI) / 2 / grid.cell) + 1;
-    const cards = [...cardsIn(grid, rows, rows, columns, glCards.count)]
-      .filter((card) => Math.hypot(card.x, card.y) < reach * 1.62 + grid.halfWide)
+    const near = [...cardsIn(grid, rows, rows, columns, glCards.count)].filter(
+      (card) => Math.hypot(card.x, card.y) < reach * 1.62 + grid.halfWide,
+    );
+    drawn = { grid, reach, cards: near };
+    const cards = near
       .map((card) => ({ x: card.x * ratio, y: card.y * ratio, shot: card.shot }));
     glCards.draw({
       cards,
@@ -453,6 +462,36 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     context.globalAlpha = 1;
   }
 
+  // The card under a point of the screen: back from the ball to the flat
+  // field (the inverse of the vertex shader's sin(r)/r), then into each card.
+  function cardAt(clientX, clientY) {
+    if (!drawn || !glCards) {
+      return null;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const { grid, reach, cards } = drawn;
+    const qx = clientX - rect.left - grid.cx;
+    const qy = clientY - rect.top - grid.cy;
+    const away = Math.hypot(qx, qy) / reach;
+    if (away >= 0.98) {
+      return null;
+    }
+    const angle = Math.asin(away);
+    const grow = away < 0.0001 ? 1 : angle / away;
+    const px = qx * grow;
+    const py = qy * grow;
+    for (const card of cards) {
+      const dx = px - card.x;
+      const dy = py - card.y;
+      const u = (dx * grid.along.x + dy * grid.along.y) / grid.halfWide;
+      const v = (dx * grid.across.x + dy * grid.across.y) / grid.halfTall;
+      if (Math.abs(u) ** SQUIRCLE + Math.abs(v) ** SQUIRCLE <= 1) {
+        return shown[card.shot] ?? null;
+      }
+    }
+    return null;
+  }
+
   function draw() {
     if (glCards) {
       drawBall();
@@ -478,6 +517,7 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     // The shots load only once the field first comes near the screen.
     loading ??= Promise.all(photos.map(loadImage)).then((images) => {
       const loaded = images.filter(Boolean);
+      shown = images.flatMap((image, index) => (image ? [index] : []));
       if (glCards) {
         glCards.setShots(loaded);
       } else {
@@ -502,6 +542,17 @@ export function attachShotField(canvas, { photos = [] } = {}) {
     const rect = canvas.getBoundingClientRect();
     pointer.tx = (event.clientX - rect.left) / rect.width - 0.5;
     pointer.ty = (event.clientY - rect.top) / rect.height - 0.5;
+  }
+
+  function onCanvasMove(event) {
+    canvas.style.cursor = cardAt(event.clientX, event.clientY) === null ? '' : 'pointer';
+  }
+
+  function onCanvasClick(event) {
+    const index = cardAt(event.clientX, event.clientY);
+    if (index !== null) {
+      onPick(index);
+    }
   }
 
   function onVisibility() {
@@ -533,8 +584,14 @@ export function attachShotField(canvas, { photos = [] } = {}) {
   resizeObserver.observe(canvas);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
+  if (onPick) {
+    canvas.addEventListener('pointermove', onCanvasMove);
+    canvas.addEventListener('click', onCanvasClick);
+  }
 
   return () => {
+    canvas.removeEventListener('pointermove', onCanvasMove);
+    canvas.removeEventListener('click', onCanvasClick);
     stop();
     observer.disconnect();
     resizeObserver.disconnect();

@@ -1,50 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Lightbox } from '../components/Lightbox.jsx';
 import { SiteFooter } from '../components/SiteFooter.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 import { useUi } from '../i18n/LanguageContext.jsx';
 import { PLAIN_TONES, attachHeroMosaic } from '../lib/heroMosaic.js';
-
-function Lightbox({ src, alt, onClose }) {
-  const text = useUi().case;
-
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [onClose]);
-
-  return (
-    <div className="case-lightbox" onClick={onClose}>
-      <button className="case-lightbox__close" onClick={onClose} aria-label={text.closeImage}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M18 6L6 18M6 6L18 18"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-      <img
-        className="case-lightbox__img"
-        src={src}
-        alt={alt}
-        onClick={(event) => event.stopPropagation()}
-      />
-    </div>
-  );
-}
 
 /*
  * `standalone` is the AI subdomain, where the header's menu has no site
