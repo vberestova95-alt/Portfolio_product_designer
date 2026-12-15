@@ -33,12 +33,10 @@ const INSET = 0.74;
 // meets the shot along a seam (user, 2026-12-16). How much, on average, one
 // edge pixel may differ from the next, summed over r, g and b.
 const SMOOTH_EDGE = 6;
-// No shadow under the cards (user, 2026-12-16): the mesh keeps to the card,
-// and only a faint darker rim inside the outline parts a light shot from the
-// light page.
-const GROW = 1;
-const SHADOW_DROP = 0;
-const SHADOW = 0;
+// A shot on nearly the page's own colour would melt into the page: its
+// margin turns white instead, and the shot sits on it as a rounded panel
+// (user, 2026-12-16). How near counts, summed over r, g and b (0–765).
+const NEAR_PAGE = 45;
 const PLAIN_EDGE = 30;
 const LIGHT_EDGE = 0.5;
 const ASPECT = 3 / 4;
@@ -66,7 +64,6 @@ const GUTTER = 16;
 
 const VERTEX = `
 attribute vec2 corner;
-uniform float grow;
 uniform vec2 resolution;
 uniform vec2 middle;
 uniform vec2 place;
@@ -79,14 +76,13 @@ varying float depth;
 void main() {
   // The card's point on the flat field, then wrapped over the ball: it moves
   // in along its ray by sin(r)/r, and past a quarter turn is round the back.
-  vec2 c = corner * grow;
-  vec2 p = place + along * c.x * extent.x + across * c.y * extent.y;
+  vec2 p = place + along * corner.x * extent.x + across * corner.y * extent.y;
   float r = length(p) / reach;
   float angle = min(r, 1.5707963);
   float scale = r < 0.0001 ? 1.0 : sin(angle) / r;
   vec2 at = middle + p * scale;
   depth = cos(angle);
-  local = c;
+  local = corner;
   vec2 clip = at / resolution * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 }
@@ -100,8 +96,6 @@ uniform vec3 paper;
 uniform float power;
 uniform float inset;
 uniform float smear;
-uniform float drop;
-uniform float shadowStrength;
 varying vec2 local;
 varying float depth;
 void main() {
@@ -109,9 +103,8 @@ void main() {
   float shape = pow(a.x, power) + pow(a.y, power);
   float edge = 1.0 - smoothstep(0.94, 1.0, shape);
   // Towards the ball's rim the cards thin away into the paper.
-  float fade = clamp((depth - 0.04) * 4.0, 0.0, 1.0);
-  // The shot sits inside the card, its corners rounded, on its own colour;
-  // a smooth edge is carried on into the margin instead.
+  float alpha = edge * clamp((depth - 0.04) * 4.0, 0.0, 1.0);
+  // The shot sits inside the card, its corners rounded, on its own colour.
   vec2 shot = local / inset;
   vec2 bend = max(abs(shot) - vec2(1.0 - 0.07), 0.0);
   float within = 1.0 - smoothstep(0.072, 0.075, length(bend));
@@ -119,14 +112,7 @@ void main() {
   vec3 picture = texture2D(sheet, cell.xy + uv * cell.zw).rgb;
   vec3 carried = texture2D(sheet, cell.xy + clamp(uv, 0.006, 0.994) * cell.zw).rgb;
   vec3 color = smear > 0.5 ? carried : mix(paper, picture, within);
-  // A faint darker rim just inside the outline.
-  color *= 1.0 - 0.07 * smoothstep(0.78, 0.95, shape);
-  float alpha = edge * fade;
-  // The shadow: the card's outline, a little lower and soft.
-  vec2 s = abs(local - vec2(0.0, drop));
-  float under = pow(s.x, power) + pow(s.y, power);
-  float shadow = shadowStrength * (1.0 - smoothstep(0.85, 1.45, under)) * fade;
-  gl_FragColor = vec4(color * alpha, alpha + shadow * (1.0 - alpha));
+  gl_FragColor = vec4(color * alpha, alpha);
 }
 `;
 
@@ -244,6 +230,18 @@ function smoothEdge(context, x, y, width, height) {
   return true;
 }
 
+// The page's colour behind the field (0–1): the first ancestor with a
+// background of its own.
+function pageColour(element) {
+  for (let node = element; node; node = node.parentElement) {
+    const match = getComputedStyle(node).backgroundColor.match(/[\d.]+/g);
+    if (match && (match.length < 4 || Number(match[3]) > 0.5)) {
+      return match.slice(0, 3).map((value) => Number(value) / 255);
+    }
+  }
+  return [1, 1, 1];
+}
+
 function compile(gl, type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
@@ -298,20 +296,15 @@ function createGlCards(canvas) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const uniforms = Object.fromEntries(
-    [
-      'resolution', 'middle', 'place', 'along', 'across', 'extent', 'reach', 'cell', 'power', 'paper', 'inset',
-      'smear', 'grow', 'drop', 'shadowStrength',
-    ].map(
+    ['resolution', 'middle', 'place', 'along', 'across', 'extent', 'reach', 'cell', 'power', 'paper', 'inset', 'smear'].map(
       (name) => [name, gl.getUniformLocation(program, name)],
     ),
   );
   gl.uniform1f(uniforms.power, SQUIRCLE);
-  gl.uniform1f(uniforms.grow, GROW);
-  gl.uniform1f(uniforms.drop, SHADOW_DROP);
-  gl.uniform1f(uniforms.shadowStrength, SHADOW);
   const texture = gl.createTexture();
   const sheetSide = SHEETS.find((side) => side <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) ?? 2048;
   let cells = [];
+  const page = pageColour(canvas);
 
   return {
     get count() {
@@ -332,9 +325,15 @@ function createGlCards(canvas) {
         // levels further off blend its edge with that colour, never a neighbour.
         const inner = [x + GUTTER, y + GUTTER, width - GUTTER * 2, height - GUTTER * 2];
         context.drawImage(image, ...inner);
-        const paper = paperOf(context, ...inner);
-        const smear = smoothEdge(context, ...inner);
-        const inset = smear || sitsOnMargin(context, ...inner, paper) ? INSET : 1;
+        let paper = paperOf(context, ...inner);
+        let smear = smoothEdge(context, ...inner);
+        let inset = smear || sitsOnMargin(context, ...inner, paper) ? INSET : 1;
+        const near = paper.reduce((sum, value, at) => sum + Math.abs(value - page[at]) * 255, 0) < NEAR_PAGE;
+        if (near) {
+          paper = [1, 1, 1];
+          smear = false;
+          inset = INSET;
+        }
         context.fillStyle = `rgb(${paper.map((value) => Math.round(value * 255)).join(' ')})`;
         context.fillRect(x, y, width, GUTTER);
         context.fillRect(x, y + height - GUTTER, width, GUTTER);
