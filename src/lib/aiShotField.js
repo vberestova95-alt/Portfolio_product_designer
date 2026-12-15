@@ -33,10 +33,16 @@ const INSET = 0.74;
 // meets the shot along a seam (user, 2026-12-16). How much, on average, one
 // edge pixel may differ from the next, summed over r, g and b.
 const SMOOTH_EDGE = 6;
+// …and no step anywhere along it larger than this: a grey band meeting a
+// light ground is two fills, not a gradient (user, 2026-12-16).
+const EDGE_STEP = 24;
 // A shot on nearly the page's own colour would melt into the page: its
-// margin turns white instead, and the shot sits on it as a rounded panel
-// (user, 2026-12-16). How near counts, summed over r, g and b (0–765).
-const NEAR_PAGE = 45;
+// margin turns near white instead, and the shot sits on it as a rounded panel
+// (user, 2026-12-16). How near counts, summed over r, g and b (0–765) — only
+// a shot on all but the page's colour, not one a shade lighter.
+const NEAR_PAGE = 12;
+// How far towards white that margin goes.
+const NEAR_LIFT = 0.7;
 const PLAIN_EDGE = 30;
 const LIGHT_EDGE = 0.5;
 const ASPECT = 3 / 4;
@@ -167,8 +173,16 @@ function paperOf(context, x, y, width, height) {
       counts.set(key, entry);
     }
   }
-  const most = [...counts.values()].reduce((best, entry) => (entry.count > best.count ? entry : best));
-  return most.sums.map((sum) => sum / most.count / 255);
+  // Of two fills sharing the edge — a grey band over a light ground, say —
+  // the light one is the ground (user, 2026-12-16).
+  const total = [...counts.values()].reduce((sum, entry) => sum + entry.count, 0);
+  const [most, next] = [...counts.values()].sort((a, b) => b.count - a.count);
+  const colour = (entry) => entry.sums.map((sum) => sum / entry.count / 255);
+  const lightness = (rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3;
+  if (next && next.count > total * 0.25 && lightness(colour(next)) > 0.75 && lightness(colour(next)) > lightness(colour(most))) {
+    return colour(next);
+  }
+  return colour(most);
 }
 
 // Whether a shot can sit on its margin colour (0–1): every side of its edge
@@ -217,10 +231,14 @@ function smoothEdge(context, x, y, width, height) {
       if (across && (index / 4) % wide === wide - 1) {
         continue;
       }
-      change +=
+      const jump =
         Math.abs(data[index] - data[index + step]) +
         Math.abs(data[index + 1] - data[index + step + 1]) +
         Math.abs(data[index + 2] - data[index + step + 2]);
+      if (jump > EDGE_STEP) {
+        return false;
+      }
+      change += jump;
       count += 1;
     }
     if (change / count > SMOOTH_EDGE) {
@@ -330,7 +348,7 @@ function createGlCards(canvas) {
         let inset = smear || sitsOnMargin(context, ...inner, paper) ? INSET : 1;
         const near = paper.reduce((sum, value, at) => sum + Math.abs(value - page[at]) * 255, 0) < NEAR_PAGE;
         if (near) {
-          paper = [1, 1, 1];
+          paper = paper.map((value) => value + (1 - value) * NEAR_LIFT);
           smear = false;
           inset = INSET;
         }
