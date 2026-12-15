@@ -231,6 +231,10 @@ void main() {
   // 2026-12-05: grey before), each wall a breath apart in tone and milkier
   // towards its edges, so the hollow still reads; the cut rim round the
   // opening catches the light.
+  // More glass (user, 2026-12-16): the walls thinner and clearer, the page
+  // showing through, brighter and faintly pearly towards their edges.
+  cover = 0.3 + fresnel * 0.55;
+  glass = mix(glass, shellHue(dot(normal, light) * 0.35 + fresnel * 0.6 + time * 0.02), 0.08 + 0.3 * fresnel);
   vec3 q = turn * surface;
   float within = 1.0 - smoothstep(0.0, 0.02, abs(hollow(q)) - abs(roundBox(q, vec3(0.6), 0.2)) + 0.01);
   float side = 0.9 + 0.1 * max(dot(normal, light), 0.0);
@@ -257,6 +261,10 @@ void main() {
     glass = mix(seen, glass, 0.1 + 0.25 * haze + fresnel * 0.55);
     cover = 0.96;
   }
+#endif
+#ifdef OPEN
+  // A wetter glint on the clear walls.
+  shine = shine * 1.8 + 0.35 * pow(max(dot(reflect(direction, normal), normalize(vec3(0.6, 0.5, 0.6))), 0.0), 24.0);
 #endif
   glass += vec3(1.0) * shine * 0.3;
   cover = clamp(cover + shine * 0.3, 0.0, 1.0);

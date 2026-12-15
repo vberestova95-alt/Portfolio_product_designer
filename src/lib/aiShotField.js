@@ -173,14 +173,18 @@ function paperOf(context, x, y, width, height) {
       counts.set(key, entry);
     }
   }
-  // Of two fills sharing the edge — a grey band over a light ground, say —
-  // the light one is the ground (user, 2026-12-16).
-  const total = [...counts.values()].reduce((sum, entry) => sum + entry.count, 0);
-  const [most, next] = [...counts.values()].sort((a, b) => b.count - a.count);
+  // Where a good share of the edge is light while the most common fill is
+  // darker — a grey band over a light ground, say — the light ground is the
+  // paper: the most common of the light fills (user, 2026-12-16).
   const colour = (entry) => entry.sums.map((sum) => sum / entry.count / 255);
   const lightness = (rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3;
-  if (next && next.count > total * 0.25 && lightness(colour(next)) > 0.75 && lightness(colour(next)) > lightness(colour(most))) {
-    return colour(next);
+  const entries = [...counts.values()];
+  const total = entries.reduce((sum, entry) => sum + entry.count, 0);
+  const most = entries.reduce((best, entry) => (entry.count > best.count ? entry : best));
+  const light = entries.filter((entry) => lightness(colour(entry)) > 0.75);
+  const lightShare = light.reduce((sum, entry) => sum + entry.count, 0) / total;
+  if (lightShare > 0.3 && lightness(colour(most)) <= 0.75) {
+    return colour(light.reduce((best, entry) => (entry.count > best.count ? entry : best)));
   }
   return colour(most);
 }
@@ -345,7 +349,9 @@ function createGlCards(canvas) {
         context.drawImage(image, ...inner);
         let paper = paperOf(context, ...inner);
         let smear = smoothEdge(context, ...inner);
-        let inset = smear || sitsOnMargin(context, ...inner, paper) ? INSET : 1;
+        // A light paper always keeps its margin.
+        const lightPaper = (paper[0] + paper[1] + paper[2]) / 3 > 0.75;
+        let inset = smear || lightPaper || sitsOnMargin(context, ...inner, paper) ? INSET : 1;
         const near = paper.reduce((sum, value, at) => sum + Math.abs(value - page[at]) * 255, 0) < NEAR_PAGE;
         if (near) {
           paper = paper.map((value) => value + (1 - value) * NEAR_LIFT);
