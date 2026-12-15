@@ -245,6 +245,11 @@ void main() {
   float rim = smoothstep(0.42, 0.5, q.y) * (1.0 - within);
   glass = mix(glass, vec3(1.0), rim * 0.7);
   cover = max(cover, rim * 0.4);
+  // A light pink haze rising from the bottom, so the clear cube still
+  // shows on the page (user, 2026-12-16).
+  float low = 1.0 - smoothstep(-0.7, 0.45, q.y);
+  glass = mix(glass, vec3(1.0, 0.72, 0.87), low * 0.85);
+  cover = max(cover, low * 0.62);
   // Through the walls, the mercury dimmed by the frost.
   if (coreHit > 0.0) {
     vec3 seen = mercury(surface + inside * (coreHit + 0.01), inside, light);
