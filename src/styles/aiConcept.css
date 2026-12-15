@@ -1144,11 +1144,12 @@ button.ai-pill {
   transition: color 0.2s ease;
 }
 
+/* Hovered, a pink leaning to red, in tune with the wash (user, 2026-12-16). */
 .ai-foot a:hover,
 .ai-foot button:hover,
 .ai-foot a:focus-visible,
 .ai-foot button:focus-visible {
-  color: var(--ai-ink);
+  color: #ec2f63;
 }
 
 .ai-foot__links,
