@@ -811,9 +811,13 @@ button.ai-pill {
   height: 100%;
 }
 
+/* Just under the title and above the flying shots (user, 2026-12-16): the
+   title's half height (its line is 0.9 of the size) and a gap below the
+   middle of the section. */
 .ai-concepts__link {
   position: absolute;
-  bottom: clamp(24px, 4vh, 48px);
+  z-index: 2;
+  top: calc(50% + clamp(56px, 9vw, 150px) * 0.45 + clamp(20px, 3vh, 36px));
   left: 50%;
   transform: translateX(-50%);
 }
