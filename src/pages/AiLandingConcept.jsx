@@ -66,6 +66,126 @@ function ArrowIcon() {
  * first screen already is one) and the game.
  */
 
+/*
+ * The one catch on the home (user, 2026-12-16): stopped with most of the UI
+ * concepts' block on screen and an edge of it showing, the page glides on to
+ * the block as one whole screen. With less of it showing the page stays where
+ * it is. Any new wheel, touch or key stops the glide at once.
+ */
+const CATCH_QUIET_MS = 160;
+
+function glideTime(distance) {
+  return Math.min(900, 420 + Math.abs(distance) * 0.45);
+}
+
+function ease(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+function attachConceptsCatch() {
+  let timer = 0;
+  let frame = 0;
+  let gliding = false;
+  let touching = false;
+
+  function stopGlide() {
+    if (frame) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    gliding = false;
+  }
+
+  function glide(by) {
+    const from = window.scrollY;
+    const time = glideTime(by);
+    const start = performance.now();
+    gliding = true;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / time);
+      window.scrollTo({ top: from + by * ease(t), behavior: 'instant' });
+      if (t < 1) {
+        frame = window.requestAnimationFrame(tick);
+      } else {
+        frame = 0;
+        gliding = false;
+      }
+    };
+    frame = window.requestAnimationFrame(tick);
+  }
+
+  function settle() {
+    if (touching || gliding) {
+      return;
+    }
+    const block = document.querySelector('.ai-more--concepts');
+    if (!block) {
+      return;
+    }
+    const box = block.getBoundingClientRect();
+    const screen = window.innerHeight;
+    const topShows = box.top > 1 && box.top < screen - 1;
+    const footShows = box.bottom > 1 && box.bottom < screen - 1;
+    if (!topShows && !footShows) {
+      return;
+    }
+    const shown = Math.min(box.bottom, screen) - Math.max(box.top, 0);
+    if (shown <= screen / 2) {
+      return;
+    }
+    const by = box.top;
+    if (Math.abs(by) > 1) {
+      glide(by);
+    }
+  }
+
+  const wait = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(settle, CATCH_QUIET_MS);
+  };
+  const onScroll = () => {
+    if (gliding) {
+      return;
+    }
+    wait();
+  };
+  // The reader's own hand always wins over the glide.
+  const onHand = () => {
+    if (gliding) {
+      stopGlide();
+    }
+  };
+  const onTouchStart = () => {
+    touching = true;
+    onHand();
+  };
+  const onTouchEnd = () => {
+    touching = false;
+    wait();
+  };
+  const onKey = (event) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+      onHand();
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('wheel', onHand, { passive: true });
+  window.addEventListener('touchstart', onTouchStart, { passive: true });
+  window.addEventListener('touchend', onTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  window.addEventListener('keydown', onKey);
+  return () => {
+    window.clearTimeout(timer);
+    stopGlide();
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('wheel', onHand);
+    window.removeEventListener('touchstart', onTouchStart);
+    window.removeEventListener('touchend', onTouchEnd);
+    window.removeEventListener('touchcancel', onTouchEnd);
+    window.removeEventListener('keydown', onKey);
+  };
+}
+
 export function AiLandingConcept({
   page,
   projects,
@@ -214,8 +334,8 @@ export function AiLandingConcept({
     return () => window.clearTimeout(timer);
   }, [standalone, single, carousel, active, held, slides]);
 
-  // The home scrolls as any page does, with no paging and no catch
-  // (user, 2026-12-16: any catch fought the scroll).
+  // The home scrolls as any page does, with no paging, but for the one
+  // catch on the UI concepts (user, 2026-12-16).
   useEffect(() => {
     if (!standalone) {
       return undefined;
@@ -229,6 +349,7 @@ export function AiLandingConcept({
       }
       window.scrollTo(0, 0);
     }
+    return attachConceptsCatch();
   }, [standalone]);
 
   const current = slides[active] ?? slides[0];
