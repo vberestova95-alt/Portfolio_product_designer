@@ -33,7 +33,7 @@ function SectionTitle({ title, children = null }) {
 
 export function AiExperience({ experiences }) {
   return (
-    <section className="ai-more ai-more--experience" aria-label="Experience">
+    <section className="ai-more ai-more--experience" id="experience" aria-label="Experience">
       <SectionTitle title="Experience" />
       <ul className="ai-jobs">
         {experiences.map((item) => (

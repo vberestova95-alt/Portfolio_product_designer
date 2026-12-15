@@ -48,7 +48,7 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
     if (detail?.src) {
       canvasRef.current?.dispatchEvent(new CustomEvent('cube:detail', { detail }));
     }
-  }, [detail?.src, detail?.crop?.join(), detail?.net]);
+  }, [detail?.src, detail?.crop?.join(), detail?.net, detail?.hold]);
 
   // With `link` ({ href, label, onHold }) the cube opens the case it holds
   // (user, 2026-12-05), and holds the middle still while pointed at.

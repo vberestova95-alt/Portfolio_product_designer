@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
 import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
+// The photo on all six faces of the cube, laid out as lib/cubeNet.js says.
+import profileCube from '../assets/intro/profile-cube.jpg';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
@@ -13,6 +15,24 @@ import '../styles/aiConcept.css';
 const CYCLE_MS = 7000;
 // The longest the loader stays up, even if a picture never comes.
 const LOADER_MAX_MS = 8000;
+// The introduction stays a little longer than a case before moving on.
+const INTRO_MS = 10000;
+
+/*
+ * The subdomain's first screen in this variant (user, 2026-12-16): no swirl,
+ * one big cube in the middle. Its first face is the designer — her photo and
+ * who she is — and the cases follow, one at a time.
+ */
+const INTRO = {
+  id: 'intro',
+  href: '#experience',
+  title: "Hi, I'm Vladislava",
+  description:
+    'Product designer with 7 years in B2C and B2B products across gaming, fintech, proptech, HR Tech, logistics and SaaS. Most recently at BetBoom; before that Ronas IT, Doubletapp, Ujin and HelpHub.',
+  cta: 'Experience',
+  // `hold`: the cube stops turning with the face upright (lib/aiCube).
+  detail: { src: profileCube, net: true, hold: true },
+};
 
 function ArrowIcon() {
   return (
@@ -75,12 +95,16 @@ export function AiLandingConcept({
   const heldRef = useRef(held);
   heldRef.current = held;
   const carousel = view === 'carousel';
+  // On the subdomain the cube alone holds the first screen, the
+  // introduction first and the cases after it.
+  const single = standalone;
+  const slides = useMemo(() => (single ? [INTRO, ...projects] : projects), [single, projects]);
   const { hero, pipeline, numbers } = page;
 
   activeRef.current = active;
 
   // The arrows beside the cube: a case back or on.
-  const step = (by) => setActive((current) => (current + by + projects.length) % projects.length);
+  const step = (by) => setActive((current) => (current + by + slides.length) % slides.length);
 
   // Projects take turns along the arms, so one project's frames never bunch up.
   // A case shows its hand-drawn faces on the subdomain (data/aiCubeFaces.js),
@@ -107,7 +131,7 @@ export function AiLandingConcept({
   }, [projects, caseStudies, standalone]);
 
   useEffect(() => {
-    if (!carousel) {
+    if (!carousel || single) {
       return undefined;
     }
     return attachAiVortex(canvasRef.current, {
@@ -135,7 +159,21 @@ export function AiLandingConcept({
           }
         : null,
     });
-  }, [carousel, frames, projects, standalone]);
+  }, [carousel, single, frames, projects, standalone]);
+
+  // With no swirl, the loader waits for the photo the cube opens on.
+  useEffect(() => {
+    if (!carousel || !single) {
+      return undefined;
+    }
+    let live = true;
+    const image = new Image();
+    image.onload = image.onerror = () => live && setReady(true);
+    image.src = INTRO.detail.src;
+    return () => {
+      live = false;
+    };
+  }, [carousel, single]);
 
   useEffect(() => {
     if (!carousel || ready) {
@@ -148,7 +186,7 @@ export function AiLandingConcept({
   // Every 7 s the middle moves on by itself, unless the mouse holds it or motion is off.
   useEffect(() => {
     if (
-      standalone ||
+      (standalone && !single) ||
       !carousel ||
       held ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -156,11 +194,11 @@ export function AiLandingConcept({
       return undefined;
     }
     const timer = window.setTimeout(
-      () => setActive((current) => (current + 1) % projects.length),
-      CYCLE_MS,
+      () => setActive((current) => (current + 1) % slides.length),
+      slides[active] === INTRO ? INTRO_MS : CYCLE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [standalone, carousel, active, held, projects.length]);
+  }, [standalone, single, carousel, active, held, slides]);
 
   // A screen at a time, on the subdomain's home only.
   useEffect(() => {
@@ -186,16 +224,20 @@ export function AiLandingConcept({
     };
   }, [standalone]);
 
-  const current = projects[active];
+  const current = slides[active] ?? slides[0];
   // The case's faces inside the cube, or its first detail, or its cover.
-  const cubeDetail = standalone
+  const cubeDetail = current === INTRO
+    ? INTRO.detail
+    : standalone
     ? faces(current) ?? aiLandingDetails[current.href]?.[0] ?? { src: current.image?.src }
     : null;
 
   return (
-    <div className={`ai-concept ai-concept--landing ai-concept--${view}`}>
+    <div className={`ai-concept ai-concept--landing ai-concept--${view}${single ? ' ai-concept--single' : ''}`}>
       <section className="ai-hero">
-        {carousel ? <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" /> : null}
+        {carousel && !single ? (
+          <canvas className="ai-hero__vortex" ref={canvasRef} aria-hidden="true" />
+        ) : null}
         {carousel ? (
           <div
             className={`ai-hero__loader${ready ? ' is-done' : ''}`}
@@ -236,7 +278,7 @@ export function AiLandingConcept({
                 <button
                   type="button"
                   className="ai-hero__arrow ai-hero__arrow--prev"
-                  aria-label="Previous case"
+                  aria-label="Previous"
                   onClick={() => step(-1)}
                   onFocus={() => setOnStage(true)}
                   onBlur={() => setOnStage(false)}
@@ -251,7 +293,11 @@ export function AiLandingConcept({
                 frosted={standalone}
                 link={
                   carousel
-                    ? { href: current.href, label: `Open ${current.title}`, onHold: setOnText }
+                    ? {
+                        href: current.href,
+                        label: current === INTRO ? 'Go to experience' : `Open ${current.title}`,
+                        onHold: setOnText,
+                      }
                     : null
                 }
               />
@@ -259,7 +305,7 @@ export function AiLandingConcept({
                 <button
                   type="button"
                   className="ai-hero__arrow ai-hero__arrow--next"
-                  aria-label="Next case"
+                  aria-label="Next"
                   onClick={() => step(1)}
                   onFocus={() => setOnStage(true)}
                   onBlur={() => setOnStage(false)}
@@ -283,8 +329,15 @@ export function AiLandingConcept({
                 </div>
 
                 <a className="ai-pill" href={current.href}>
-                  View case
+                  {current.cta ?? 'View case'}
                 </a>
+                {single ? (
+                  <div className="ai-hero__dots" aria-hidden="true">
+                    {slides.map((slide, index) => (
+                      <span key={slide.id} className={index === active ? 'is-on' : undefined} />
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

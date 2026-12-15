@@ -40,6 +40,7 @@ uniform sampler2D pictureTo;
 uniform float blend;
 uniform float textured;
 uniform float spin;
+uniform float yaw;
 uniform float netFrom;
 uniform float netTo;
 uniform float level;
@@ -185,7 +186,7 @@ void main() {
 #elif defined(FROSTED)
   // Tipped corner-on, so it reads as a rounded hexagon, and turning; a new
   // case gives it an extra quarter turn.
-  turn = rotation(0.785 + time * 0.3 + spin + tilt.x, 0.62 + sin(time * 0.19) * 0.08 + tilt.y);
+  turn = rotation(0.785 + yaw + spin + tilt.x, 0.62 + sin(time * 0.19) * 0.08 + tilt.y);
 #else
   turn = rotation(time * 0.32 + spin + tilt.x, 0.55 + sin(time * 0.21) * 0.25 + tilt.y);
 #endif
@@ -308,6 +309,10 @@ void main() {
 }
 `;
 
+// The frosted cube's turn at which its bottom face, the one nearest the
+// viewer, stands upright (see show's `hold`).
+const HOLD_YAW = 0;
+
 function compile(gl, type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
@@ -353,6 +358,7 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
   const blend = gl.getUniformLocation(program, 'blend');
   const textured = gl.getUniformLocation(program, 'textured');
   const spinAt = gl.getUniformLocation(program, 'spin');
+  const yawAt = gl.getUniformLocation(program, 'yaw');
   const levelAt = gl.getUniformLocation(program, 'level');
   const netAt = [gl.getUniformLocation(program, 'netFrom'), gl.getUniformLocation(program, 'netTo')];
   // Whether each picture is a laid-out net of six faces (lib/cubeNet.js).
@@ -389,6 +395,11 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
   // The turn a new case gives the cube, and how far it has come round.
   let spin = 0;
   let spinTarget = 0;
+  // How far the frosted cube has turned on its own. A picture shown with
+  // `hold` (a face, user 2026-12-16) brings it round to stand upright
+  // towards the viewer and keeps it there; the next one lets it turn on.
+  let yaw = clock * 0.3;
+  let holding = false;
   let wanted = null;
   // How full the open cube is, easing up to where the poured mercury has brought it.
   let level = 0;
@@ -410,6 +421,7 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
     gl.uniform1f(blend, fade);
     gl.uniform1f(textured, shown);
     gl.uniform1f(spinAt, spin);
+    gl.uniform1f(yawAt, yaw);
     gl.uniform1f(levelAt, level);
     gl.uniform1f(netAt[0], nets[0] ? 1 : 0);
     gl.uniform1f(netAt[1], nets[1] ? 1 : 0);
@@ -429,6 +441,14 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
     // A new case turns the cube a quarter round, quick at first, then easing in.
     spin += (spinTarget - spin) * Math.min(1, delta * 3.2);
     clock += delta;
+    if (holding) {
+      // The nearest whole turn at which the bottom face stands upright.
+      const goal = HOLD_YAW - spin;
+      const near = goal + Math.PI * 2 * Math.round((yaw - goal) / (Math.PI * 2));
+      yaw += (near - yaw) * Math.min(1, delta * 2.4);
+    } else {
+      yaw += delta * 0.3;
+    }
     fade = Math.min(1, fade + delta * 1.6);
     shown += (showTarget - shown) * Math.min(1, delta * 3);
     level += (levelTarget - level) * Math.min(1, delta * 4);
@@ -453,7 +473,7 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
 
   // The new picture goes on the second texture and fades in over the first,
   // which takes it over once the fade is done.
-  function show({ src, crop, net = false }) {
+  function show({ src, crop, net = false, hold = false }) {
     wanted = src;
     const image = new Image();
     image.decoding = 'async';
@@ -489,6 +509,7 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
       };
       upload(pictures[1]);
       nets[1] = net;
+      holding = hold;
       if (showTarget === 0) {
         upload(pictures[0]);
         nets[0] = net;
@@ -498,6 +519,9 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
         fade = 1;
         shown = 1;
         spin = spinTarget;
+        if (holding) {
+          yaw = HOLD_YAW - spin;
+        }
       }
       draw();
     };
