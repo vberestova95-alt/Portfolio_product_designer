@@ -1112,3 +1112,61 @@ button.ai-pill {
   animation: none;
   pointer-events: none;
 }
+
+/* The page's end: a light pink wash rising from the very bottom, under the
+   game, and a small footer on it (user, 2026-12-16). */
+.ai-end {
+  background: linear-gradient(180deg, rgba(246, 205, 226, 0) 35%, rgba(246, 205, 226, 0.9) 100%);
+}
+
+.ai-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 20px var(--ai-gutter) 24px;
+  color: var(--ai-mute);
+  font-family: var(--ai-sans);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ai-foot a,
+.ai-foot button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.ai-foot a:hover,
+.ai-foot button:hover,
+.ai-foot a:focus-visible,
+.ai-foot button:focus-visible {
+  color: var(--ai-ink);
+}
+
+.ai-foot__links,
+.ai-foot .privacy-links {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .ai-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+.ai-foot .privacy-links a,
+.ai-foot .privacy-links button {
+  text-decoration: none;
+}
