@@ -165,7 +165,7 @@ export function AiGame() {
     <section className="ai-more ai-more--game" aria-label="A game">
       {open ? (
         <div className="ai-game" data-no-wake>
-          <AboutSection playing />
+          <AboutSection playing light />
         </div>
       ) : (
         <div className="ai-game__offer">

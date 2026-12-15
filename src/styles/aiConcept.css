@@ -952,6 +952,27 @@ button.ai-pill {
   }
 }
 
+/* The game in the page's own colours: on its paper, the squares a breath
+   off it, the copy in its ink and type (user, 2026-12-16). */
+.ai-game .about-card--light {
+  background: var(--ai-paper);
+  color: var(--ai-ink);
+  font-family: var(--ai-sans);
+}
+
+.ai-game .about-card--light .about-card__title {
+  font-family: var(--ai-sans);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  color: var(--ai-ink);
+  text-shadow: none;
+}
+
+.ai-game .about-card--light .about-card__copy p {
+  color: var(--ai-mute);
+  text-shadow: none;
+}
+
 /* Opened after the page has set up its reveals, so the card shows at once. */
 .has-reveal .ai-game [data-reveal] {
   opacity: 1;

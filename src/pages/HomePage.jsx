@@ -441,7 +441,11 @@ const HERO_PAIR_BLOCK = '.contact-sheet, .nav-menu.is-open, .contact-menu.is-ope
  * from the start, with no offer to press first (the AI subdomain, where the
  * game opens on request — user, 2026-11-18).
  */
-export function AboutSection({ playing = false }) {
+// The AI site's paper, and squares a breath lighter and darker than it.
+const AI_PAPER = '#e3e7e7';
+const AI_TONES = ['#edf0f0', '#d6dcdc'];
+
+export function AboutSection({ playing = false, light = false }) {
   const text = useUi().home;
   const mosaicRef = useRef(null);
   const scoreRef = useRef(null);
@@ -496,7 +500,10 @@ export function AboutSection({ playing = false }) {
     () =>
       attachHeroMosaic(mosaicRef.current, {
         photos: MOSAIC_PHOTOS,
-        tones: PLAIN_TONES,
+        // `light`: in the AI site's own colours, not the main site's black
+        // card (user, 2026-12-16).
+        tones: light ? AI_TONES : PLAIN_TONES,
+        ...(light ? { theme: 'light', paper: AI_PAPER } : {}),
         shade: aboutShade,
         onSolve: handleSolve,
         badge: scoreRef.current,
@@ -505,7 +512,7 @@ export function AboutSection({ playing = false }) {
   );
 
   return (
-    <div className="about-card" data-reveal>
+    <div className={`about-card${light ? ' about-card--light' : ''}`} data-reveal>
       <canvas className="hero-mosaic" ref={mosaicRef} aria-hidden="true" />
 
       <HeroGame

@@ -431,6 +431,8 @@ export function attachHeroMosaic(
     reveal = 'always',
     tones = null,
     theme = 'dark',
+    // With `theme: 'light'`, the ground in place of white (a hex colour).
+    paper = null,
     assemble = false,
     below = null,
     count = 0,
@@ -457,8 +459,12 @@ export function attachHeroMosaic(
 
   const hoverOnly = reveal === 'hover';
   const light = theme === 'light';
-  const ground = light ? '#ffffff' : GROUND;
-  const copyShade = light ? '255,255,255' : '6,8,13';
+  const ground = light ? paper ?? '#ffffff' : GROUND;
+  const copyShade = light
+    ? paper
+      ? [1, 3, 5].map((at) => parseInt(paper.slice(at, at + 2), 16)).join(',')
+      : '255,255,255'
+    : '6,8,13';
   // A turning face darkens as it goes edge-on; on white, only a little.
   const turnShade = light ? 0.35 : 1;
   // Hover and peek modes listen on the whole block, so the copy over it doesn't block them.
