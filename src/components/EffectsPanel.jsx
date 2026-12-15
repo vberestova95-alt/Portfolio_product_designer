@@ -83,9 +83,9 @@ export function EffectsPanel() {
       // On a phone the page scrolls freely, so the plates keep to the header
       // for the whole first screen, not just its very top (user, 2026-12-05).
       const limit = wide.matches ? DOCK_SCROLL : window.innerHeight * DOCK_PHONE_SCREEN;
-      // On the home of a wide screen it never leaves the top: it is pinned
-      // there beside the logo's plate (user, 2026-12-16).
-      const pinned = wide.matches && document.documentElement.classList.contains('ai-home-pins');
+      // On a wide screen it never leaves the top: it is pinned there beside
+      // the logo's plate (user, 2026-12-16).
+      const pinned = wide.matches && document.documentElement.classList.contains('ai-pins');
       const top = window.scrollY <= limit;
       const dock = Boolean(header && logo && (top || pinned));
       if (dock && top) {
@@ -172,11 +172,16 @@ export function EffectsPanel() {
       <div className={`fx-panel fx-panel--phone${docked ? ' fx-panel--docked' : ''}`} ref={rootRef}>
         {open === 'burger' ? (
           <div className="fx-panel__sheet fx-panel__burger-sheet" id={`${panelId}-burger`}>
-            {/* On the home, its sections lead the menu (user, 2026-12-16). */}
-            {document.getElementById('cases') ? (
-              <nav className="fx-panel__menu fx-panel__menu--pages" aria-label="On this page">
+            {/* The home's sections lead the menu (user, 2026-12-16). */}
+            {document.querySelector('.ai-header__start') ? (
+              <nav className="fx-panel__menu fx-panel__menu--pages" aria-label="Home sections">
                 {PAGE_LINKS.map((link) => (
-                  <a key={link.href} className="fx-panel__link" href={link.href} onClick={() => setOpen(null)}>
+                  <a
+                    key={link.href}
+                    className="fx-panel__link"
+                    href={document.getElementById('cases') ? link.href : `/${link.href}`}
+                    onClick={() => setOpen(null)}
+                  >
                     {link.label}
                     <span aria-hidden="true">↓</span>
                   </a>

@@ -7565,3 +7565,95 @@ html.ai-site .site-topbar .nav-menu {
     display: none;
   }
 }
+
+/*
+ * The AI site's header start (components/AiHeaderStart, lib/aiPins), on
+ * every page: the logo and the home's sections as plain text at the top of
+ * the page; once it scrolls, on a wide screen, pinned top left on a glass
+ * plate (.fx-panel__bar, added with is-floating) level with the contacts'
+ * plate pinned top right (user, 2026-12-16).
+ */
+.ai-header__start {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 36px);
+  justify-self: start;
+  font-family: 'Manrope', sans-serif;
+}
+
+.ai-header__pages {
+  display: flex;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Each link a pill: it greys at rest, inks on hover and darkens its pill
+   when pressed. */
+.ai-header__pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: rgba(11, 12, 12, 0.45);
+  text-decoration: none;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.ai-header__pages a:hover {
+  color: #0b0c0c;
+  background: rgba(11, 12, 12, 0.05);
+}
+
+.ai-header__pages a:active {
+  color: #0b0c0c;
+  background: rgba(11, 12, 12, 0.12);
+  transform: scale(0.96);
+}
+
+.ai-header__pages a:focus-visible {
+  outline: 2px solid #2550ff;
+  outline-offset: 2px;
+}
+
+/* The burger's links get the same press. */
+.fx-panel__link:active {
+  background: rgba(11, 12, 12, 0.06);
+}
+
+html .ai-header__start--plate.is-floating {
+  position: fixed;
+  top: var(--start-top, 28px);
+  left: var(--start-left, 28px);
+  z-index: 85;
+  box-sizing: border-box;
+  height: 50px;
+  padding: 0 7px 0 20px;
+  align-items: center;
+  pointer-events: auto;
+  color: #0b0c0c;
+}
+
+/* The contacts' plate stays where the header has it, pinned to the screen. */
+@media (min-width: 761px) {
+  html.ai-pins .fx-panel.fx-panel--docked {
+    position: fixed;
+  }
+}
+
+/* A phone keeps the plain logo; the links lead the burger's menu instead. */
+@media (max-width: 760px) {
+  .ai-header__start .ai-header__pages {
+    display: none;
+  }
+}
+
+.fx-panel .fx-panel__burger-sheet .fx-panel__menu--pages {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(11, 12, 12, 0.12);
+}

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { ContactLink } from './ContactLink.jsx';
 import { aiContacts } from '../lib/aiContacts.js';
-import { PAGE_LINKS } from '../lib/aiPageLinks.js';
 import { attachAiCube } from '../lib/aiCube.js';
 import { BrandLogo } from './BrandLogo.jsx';
+import { AiHeaderStart } from './AiHeaderStart.jsx';
 
 /*
  * Parts of the AI landing (/ai-portfolio, /ai-projects and the AI subdomain):
@@ -81,84 +81,18 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
  * The subdomain's header: the site's mark and the main site's contacts with
  * the privacy page (lib/aiContacts). On a phone they move to the bottom bar.
  */
-// Wider than a phone, the logo and links pin to the top of the screen once
-// the page has scrolled further than this; the contacts' plate (EffectsPanel)
-// stays at the top too while the home is open (html.ai-home-pins).
-const FLOAT_MIN_WIDTH = 761;
-const FLOAT_SCROLL = 24;
-
 export function ConceptHeader({ profile, pages = false }) {
   const links = aiContacts(profile);
-  const startRef = useRef(null);
-
-  useEffect(() => {
-    const plate = startRef.current;
-    if (!pages || !plate) {
-      return undefined;
-    }
-    const wide = window.matchMedia(`(min-width: ${FLOAT_MIN_WIDTH}px)`);
-    const root = document.documentElement;
-    root.classList.add('ai-home-pins');
-    let floating = false;
-    let frame = 0;
-
-    function place() {
-      frame = 0;
-      const float = wide.matches && window.scrollY > FLOAT_SCROLL;
-      if (float === floating) {
-        return;
-      }
-      // Glide from where it was to where it lands.
-      const before = plate.getBoundingClientRect();
-      floating = float;
-      plate.classList.toggle('is-floating', float);
-      plate.classList.toggle('fx-panel__bar', float);
-      const after = plate.getBoundingClientRect();
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const dy = before.top + before.height / 2 - (after.top + after.height / 2);
-        plate.animate([{ translate: `${before.left - after.left}px ${dy}px` }, { translate: '0 0' }], {
-          duration: 520,
-          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-        });
-      }
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(place);
-    };
-
-    place();
-    window.addEventListener('scroll', schedule, { passive: true });
-    wide.addEventListener('change', schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      wide.removeEventListener('change', schedule);
-      plate.classList.remove('is-floating', 'fx-panel__bar');
-      root.classList.remove('ai-home-pins');
-    };
-  }, [pages]);
 
   return (
     <header className="ai-header">
-      {/* The logo, and beside it the home's sections as plain text (user,
-          2026-12-16). On the home, on a wide screen, once the page scrolls
-          they stay at the top of the screen on a glass plate, as the
-          contacts' plate does on the right. */}
-      <div className={`ai-header__start${pages ? ' ai-header__start--plate' : ''}`} ref={startRef}>
+      {pages ? (
+        <AiHeaderStart profile={profile} home logoClassName="ai-header__mark" />
+      ) : (
         <a className="ai-header__mark" href="/">
           <BrandLogo name={profile.name} />
         </a>
-
-        {pages ? (
-          <nav className="ai-header__pages" aria-label="On this page">
-            {PAGE_LINKS.map((link) => (
-              <a key={link.href} href={link.href}>
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        ) : null}
-      </div>
+      )}
 
       <nav className="ai-header__nav" aria-label="AI portfolio">
         {links.map((link) => (

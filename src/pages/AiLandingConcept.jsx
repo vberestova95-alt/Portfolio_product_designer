@@ -128,6 +128,23 @@ export function AiLandingConcept({
     return mixed;
   }, [projects, caseStudies, standalone]);
 
+  // Come from another page by a header link (/#cases, /#experience): the
+  // sections are drawn after the browser looked for them, so go there once
+  // they are, and again when the pictures above have settled.
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (!target) {
+      return undefined;
+    }
+    const go = () => document.getElementById(target)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    const frame = requestAnimationFrame(go);
+    window.addEventListener('load', go, { once: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('load', go);
+    };
+  }, []);
+
   useEffect(() => {
     if (!carousel || single) {
       return undefined;

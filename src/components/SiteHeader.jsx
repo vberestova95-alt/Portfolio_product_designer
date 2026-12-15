@@ -2,6 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import { BrandLogo } from './BrandLogo.jsx';
 import { NavMenu } from './NavMenu.jsx';
 import { attachPinnedHeader } from '../lib/pinnedHeader.js';
+import { AiHeaderStart } from './AiHeaderStart.jsx';
+
+// On the AI site a wide screen keeps the logo and links pinned at the top
+// (AiHeaderStart), so the bar that comes back on scroll up is a phone's only.
+const AI_SITE = import.meta.env.VITE_AI_ONLY === 'true';
+const AI_PINS_MIN_WIDTH = 761;
 
 /*
  * Top bar for the internal pages. The home page carries the same information
@@ -11,17 +17,30 @@ import { attachPinnedHeader } from '../lib/pinnedHeader.js';
 export function SiteHeader({ profile, brandHref = '/', showReturnHome = true }) {
   const headerRef = useRef(null);
 
-  useEffect(() => attachPinnedHeader(headerRef.current), []);
+  useEffect(() => {
+    if (AI_SITE && window.matchMedia(`(min-width: ${AI_PINS_MIN_WIDTH}px)`).matches) {
+      return undefined;
+    }
+    return attachPinnedHeader(headerRef.current);
+  }, []);
 
   return (
     <header className="site-topbar" ref={headerRef}>
-      <a
-        className="site-topbar__brand"
-        href={brandHref}
-        data-return-home={showReturnHome ? '' : undefined}
-      >
-        <BrandLogo name={profile.name} />
-      </a>
+      {AI_SITE ? (
+        <AiHeaderStart
+          profile={profile}
+          logoClassName="site-topbar__brand"
+          logoProps={{ href: brandHref, 'data-return-home': showReturnHome ? '' : undefined }}
+        />
+      ) : (
+        <a
+          className="site-topbar__brand"
+          href={brandHref}
+          data-return-home={showReturnHome ? '' : undefined}
+        >
+          <BrandLogo name={profile.name} />
+        </a>
+      )}
 
       <NavMenu
         contacts={profile.contacts}
