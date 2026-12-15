@@ -814,6 +814,10 @@ html.ai-catch .ai-more--concepts {
   inset: 0;
   width: 100%;
   height: 100%;
+  /* The cards melt into the page at the block's top and foot, so no straight
+     cut shows where the block begins or ends (user, 2026-12-16). */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
 }
 
 /* Just under the title and above the flying shots (user, 2026-12-16): the
