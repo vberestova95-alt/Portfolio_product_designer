@@ -84,7 +84,7 @@ export const aiLandingDetails = {
     { src: hubDark, crop: [0, 900, 780] },
   ],
   '/kokoc-group': [
-    { src: kokocTiles, crop: [440, 120, 280] },
+    { src: kokocTiles, crop: [448, 170, 252, 122] },
     { src: kokocMain, crop: [462, 963, 415] },
     { src: kokocMain, crop: [696, 214, 548] },
     { src: kokocMain, crop: [37, 963, 411] },

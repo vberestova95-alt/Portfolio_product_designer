@@ -489,7 +489,9 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
         return;
       }
       const side = Math.min(image.naturalWidth, image.naturalHeight);
-      const [left, top, size] = crop ?? [
+      // [left, top, side], or [left, top, width, height] for a piece
+      // stretched to fill the square face.
+      const [left, top, size, height = size] = crop ?? [
         (image.naturalWidth - side) / 2,
         (image.naturalHeight - side) / 2,
         side,
@@ -499,7 +501,7 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
       if (net) {
         sheetContext.drawImage(image, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
       } else {
-        sheetContext.drawImage(image, left, top, size, size, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
+        sheetContext.drawImage(image, left, top, size, height, 0, 0, PICTURE_SIDE, PICTURE_SIDE);
       }
       if (showTarget > 0) {
         pictures.reverse();
