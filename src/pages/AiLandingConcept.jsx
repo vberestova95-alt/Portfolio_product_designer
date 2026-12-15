@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ConceptHeader, CubeShape, projectFrames } from '../components/AiConcept.jsx';
 import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
-import { ContactLink } from '../components/ContactLink.jsx';
-import { PrivacyLinks } from '../components/ConsentBanner.jsx';
+import { AiFooter } from '../components/AiFooter.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 // The photo on all six faces of the cube, laid out as lib/cubeNet.js says.
 // A film portrait of hers (user, 2026-12-16; BoxLab31).
@@ -541,17 +540,7 @@ export function AiLandingConcept({
               under the game and a small footer (user, 2026-12-16). */}
           <div className="ai-end">
             <AiGame />
-            <footer className="ai-foot">
-              <span className="ai-foot__name">
-                © {new Date().getFullYear()} {profile.name}
-              </span>
-              <nav className="ai-foot__links" aria-label="Contacts">
-                {profile.contacts.map((contact) => (
-                  <ContactLink key={contact.label} contact={contact} />
-                ))}
-              </nav>
-              <PrivacyLinks />
-            </footer>
+            <AiFooter profile={profile} />
           </div>
         </>
       ) : null}

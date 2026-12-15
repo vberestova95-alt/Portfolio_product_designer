@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import editorialObject from '../assets/editorial-object.webp';
 import { PLAIN_TONES, attachHeroMosaic } from '../lib/heroMosaic.js';
 import { SHOW_OBJECT_GRAPHICS } from '../lib/siteGraphics.js';
+import { AiPageEnd } from './AiFooter.jsx';
 import { PrivacyLinks } from './ConsentBanner.jsx';
 import { ContactLink } from './ContactLink.jsx';
 import { CubePool } from './CubePool.jsx';
@@ -44,7 +45,15 @@ function footerShade(xf, yf) {
 }
 
 /* Closing panel, shared by the home page and every internal page. */
+// On the AI site every page ends on the wash and the small footer instead
+// (user, 2026-12-16).
+const AI_SITE = import.meta.env.VITE_AI_ONLY === 'true';
+
 export function SiteFooter({ profile }) {
+  return AI_SITE ? <AiPageEnd profile={profile} /> : <DarkFooter profile={profile} />;
+}
+
+function DarkFooter({ profile }) {
   const mosaicRef = useRef(null);
 
   // The same plain grey squares as the rest of the site, kept clear of the

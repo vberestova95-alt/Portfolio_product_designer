@@ -1120,8 +1120,24 @@ button.ai-pill {
 /* The page's end: a light pink wash rising from the very bottom, under the
    game, and a small footer on it (user, 2026-12-16). */
 .ai-end {
+  /* The site's tokens again, for the pages that end on it outside .ai-concept. */
+  --ai-ink: #0b0c0c;
+  --ai-mute: rgba(11, 12, 12, 0.45);
+  --ai-sans: 'Manrope', sans-serif;
+  --ai-gutter: clamp(16px, 2vw, 28px);
+  --ai-rose: #ec2f63;
   position: relative;
   isolation: isolate;
+}
+
+/* On any other page: a stretch of the wash under the content, the small
+   footer at its foot. */
+.ai-end--page {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(280px, 50vh, 520px);
+  margin-top: clamp(40px, 6vw, 96px);
 }
 
 /* A soft mesh of blue, lilac and pink with a fine grain (user, 2026-12-16:
@@ -1228,4 +1244,9 @@ button.ai-pill {
 .ai-game .about-card--light .hero-mosaic {
   -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 96%);
   mask-image: linear-gradient(180deg, #000 40%, transparent 96%);
+}
+
+/* The page's own bottom padding would leave a strip under the wash. */
+.case-page:has(> .ai-end--page:last-child) {
+  padding-bottom: 0;
 }
