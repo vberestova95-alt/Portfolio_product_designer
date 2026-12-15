@@ -312,6 +312,8 @@ void main() {
 // The frosted cube's turn at which its bottom face, the one nearest the
 // viewer, stands upright (see show's `hold`).
 const HOLD_YAW = 0;
+// How fast the pointer's tilt may follow it, in shares of the screen a second.
+const TILT_RATE = 0.45;
 
 function compile(gl, type, source) {
   const shader = gl.createShader(type);
@@ -452,8 +454,13 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
     fade = Math.min(1, fade + delta * 1.6);
     shown += (showTarget - shown) * Math.min(1, delta * 3);
     level += (levelTarget - level) * Math.min(1, delta * 4);
-    pointer.x += (pointer.tx - pointer.x) * 0.05;
-    pointer.y += (pointer.ty - pointer.y) * 0.05;
+    // The tilt after the pointer eases in, and never faster than TILT_RATE
+    // a second: a mouse flung across the screen no longer whips the cube
+    // round (user, 2026-12-16).
+    const most = TILT_RATE * delta;
+    const ease = (from, to) => from + Math.max(-most, Math.min(most, (to - from) * Math.min(1, delta * 2.4)));
+    pointer.x = ease(pointer.x, pointer.tx);
+    pointer.y = ease(pointer.y, pointer.ty);
     draw();
     frame = visible && !document.hidden ? requestAnimationFrame(tick) : 0;
   }
@@ -543,8 +550,9 @@ export function attachAiCube(canvas, { frosted = false, open = false } = {}) {
   }
 
   function onPointerMove(event) {
-    pointer.tx = event.clientX / window.innerWidth - 0.5;
-    pointer.ty = event.clientY / window.innerHeight - 0.5;
+    const clamp = (value) => Math.max(-0.5, Math.min(0.5, value));
+    pointer.tx = clamp(event.clientX / window.innerWidth - 0.5);
+    pointer.ty = clamp(event.clientY / window.innerHeight - 0.5);
   }
 
   function onVisibility() {

@@ -976,10 +976,11 @@ button.ai-pill {
   gap: clamp(16px, 3vw, 56px);
 }
 
-/* Twice the swirl's cube (22vw → 44vw), as far as the screen's height
-   allows; the canvas's empty margin round the cube is taken back. */
+/* Twice the swirl's cube and a tenth more (22vw → 48vw, user 2026-12-16),
+   as far as the screen's height allows; the canvas's empty margin round
+   the cube is taken back. */
 .ai-concept--single .ai-hero__shape {
-  --single-cube: min(44vw, 64svh, 720px);
+  --single-cube: min(48vw, 70svh, 790px);
   width: var(--single-cube);
   margin-block: calc(var(--single-cube) * -0.12);
 }
@@ -998,8 +999,13 @@ button.ai-pill {
   font-size: 15px;
 }
 
-/* Where the slides are: one dot each, the current one long. */
+/* Where the slides are: one dot each, the current one long, at the very
+   foot of the first screen (user, 2026-12-16). */
 .ai-hero__dots {
+  position: absolute;
+  bottom: clamp(20px, 4vh, 40px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   gap: 6px;
   margin-top: 4px;
@@ -1029,10 +1035,43 @@ button.ai-pill {
   }
 
   .ai-concept--single .ai-hero__shape {
-    --single-cube: min(76vw, 46svh);
+    --single-cube: min(84vw, 50svh);
   }
 
   .ai-concept--single .ai-hero__description {
     font-size: 13px;
+  }
+}
+
+/* The arrows by the text are the phone's; elsewhere they stand by the cube. */
+.ai-hero__lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ai-hero__arrow--text {
+  display: none;
+}
+
+.ai-pill--spacer {
+  visibility: hidden;
+  width: 1px;
+  padding: 0;
+}
+
+@media (max-width: 760px) {
+  .ai-concept--single .ai-hero__stage .ai-hero__arrow {
+    display: none;
+  }
+
+  .ai-concept--single .ai-hero__lead {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ai-concept--single .ai-hero__arrow--text {
+    display: grid;
   }
 }

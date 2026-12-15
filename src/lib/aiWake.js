@@ -34,15 +34,14 @@
  * It lies over the page on a canvas of its own that takes no clicks, and
  * sleeps once everything has settled.
  *
- * How much mercury the drop leaves follows the visitor's setting on the
- * effects panel (lib/effects), read every frame: none at all, or with the
- * effects off, and the drop ebbs away as over a [data-no-wake] block.
+ * Since 2026-12-16 (user) it is lighter: a plain cursor with small drops
+ * trailing it that melt away within a second, always on; where it keeps
+ * away and what it does over the open cube are as before.
  *
  * attachPearlWake() → cleanup. Nothing on touch screens, under
  * prefers-reduced-motion, or without WebGL.
  */
 import { createSheen } from './aiSheen.js';
-import { getEffects } from './effects.js';
 
 // The spring the drop follows the pointer on: its pull, and how much of its
 // speed it keeps each frame — a little under critical, so it just overshoots.
@@ -60,6 +59,10 @@ const SCATTER = 0.35;
 const THROW_SPEED = 16;
 const THROW_MS = 420;
 const THROW_SIZE = 4;
+// The light drops are not thrown off at all, and no drop of its own rides
+// at the pointer.
+const THROWS = false;
+const DRAW_HEAD = false;
 // Where the mercury keeps away: anything that takes a click, and the
 // blocks that ask for it.
 const QUIET = 'header, .ai-more--cases, a, button, [role="button"], input, select, textarea, label, summary, [data-no-wake]';
@@ -88,13 +91,16 @@ const TICK = 1 / 60;
 // The drop's balls stay about three minutes, to be rolled about and run
 // together, then thin away slowly (user, 2026-12-05); what leaks from a bead
 // goes sooner.
-const LIFE_MS = 180000;
-const LIFE_FADE_MS = 20000;
+// Now light drops that melt away within a second or so, behind a plain
+// cursor: nothing builds up to chase about (user, 2026-12-16, after
+// visitors found the heavy mercury multiplying as they tried to shoo it).
+const LIFE_MS = 1600;
+const LIFE_FADE_MS = 700;
 const LEAK_LIFE_MS = 5200;
 const FADE_MS = 500;
 // The drop sheds a clump of SHED_SIZE particles, one ball, every this many
 // particle gaps it runs: few balls, little mercury (user, 2026-12-05).
-const SHED_EVERY = 8;
+const SHED_EVERY = 3.5;
 const SHED_SIZE = 3;
 // With the button held, the pull on the mercury round the pointer, per
 // second squared at the lab's size, and how far it reaches, in drop sizes.
@@ -226,11 +232,9 @@ export function attachPearlWake() {
   let last = 0;
   let spare = 0;
 
-  // The visitor's setting: 1 as designed, 0 for none.
-  const amount = () => {
-    const effects = getEffects();
-    return effects.on ? effects.mercury : 0;
-  };
+  // How much mercury the cursor leaves: a light sprinkle, always on (the
+  // visitor's switch is gone, user 2026-12-16).
+  const amount = () => 1;
   const size = () => Math.min(window.innerWidth, window.innerHeight) * 0.03;
   const fresh = (now) => now - hostsAt <= 250;
 
@@ -517,7 +521,7 @@ export function attachPearlWake() {
     }
     // A quick move throws a ball off to one side, now and then: too heavy
     // to keep up, it parts from the rest.
-    if (speed > THROW_SPEED && now - thrown > THROW_MS / Math.max(much, 0.05)) {
+    if (THROWS && speed > THROW_SPEED && now - thrown > THROW_MS / Math.max(much, 0.05)) {
       thrown = now;
       const side = Math.random() < 0.5 ? -1 : 1;
       const spread = 0.25 + Math.random() * 0.35;
@@ -586,8 +590,9 @@ export function attachPearlWake() {
       mask.drawImage(spot, particle.x - reach, particle.y - reach, reach * 2, reach * 2);
     }
 
-    // The drop at the pointer, round and full, a little drawn out as it runs.
-    if (energy > 0.02) {
+    // No drop at the pointer any more: the cursor is the plain one, the
+    // drops only trail behind it (user, 2026-12-16).
+    if (DRAW_HEAD && energy > 0.02) {
       const stretch = Math.min(0.25, speed / 90);
       const angle = Math.atan2(head.vy, head.vx);
       mask.beginPath();

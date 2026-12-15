@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ConceptHeader, CubeShape, WorkList, projectFrames } from '../components/AiConcept.jsx';
+import { ConceptHeader, CubeShape, projectFrames } from '../components/AiConcept.jsx';
 import { AiCases, AiConcepts, AiExperience, AiGame } from '../components/AiSections.jsx';
 import { SiteHeader } from '../components/SiteHeader.jsx';
 // The photo on all six faces of the cube, laid out as lib/cubeNet.js says.
@@ -7,7 +7,6 @@ import profileCube from '../assets/intro/profile-cube.jpg';
 import { aiCubeFaces } from '../data/aiCubeFaces.js';
 import { aiLandingDetails } from '../data/aiLandingDetails.js';
 import { attachAiVortex } from '../lib/aiVortex.js';
-import { getEffects, useEffects } from '../lib/effects.js';
 import { attachScreenPager } from '../lib/screenPager.js';
 import '../styles/aiConcept.css';
 
@@ -29,7 +28,6 @@ const INTRO = {
   title: "Hi, I'm Vladislava",
   description:
     'Product designer with 7 years in B2C and B2B products across gaming, fintech, proptech, HR Tech, logistics and SaaS. Most recently at BetBoom; before that Ronas IT, Doubletapp, Ujin and HelpHub.',
-  cta: 'Experience',
   // `hold`: the cube stops turning with the face upright (lib/aiCube).
   detail: { src: profileCube, net: true, hold: true },
 };
@@ -80,9 +78,8 @@ export function AiLandingConcept({
   const copyRef = useRef(null);
   const footRef = useRef(null);
   const activeRef = useRef(0);
-  const effects = useEffects();
-  // With the effects on the cases spin; with them off they are a list.
-  const view = effects.on ? 'carousel' : 'list';
+  // The effects always stay on (user, 2026-12-16): the cases spin.
+  const view = 'carousel';
   const [active, setActive] = useState(0);
   // The middle holds still while the mouse is on a frame or on the text itself.
   const [onFrame, setOnFrame] = useState(false);
@@ -148,7 +145,6 @@ export function AiLandingConcept({
       onPick: (project) => setActive(project),
       onSelect: (project) => window.location.assign(projects[project].href),
       silk: standalone,
-      getSpeed: () => getEffects().spin,
       // On the subdomain each rush brings the next case, unless the mouse holds one.
       onReady: () => setReady(true),
       onSurge: standalone
@@ -263,10 +259,7 @@ export function AiLandingConcept({
         {/* The page's title, for screen readers and search; on screen the work leads. */}
         <h1 className="visually-hidden">{hero.title}</h1>
 
-        {view === 'list' ? (
-          <WorkList items={projects} caseStudies={caseStudies} />
-        ) : (
-          <div className="ai-hero__center">
+        <div className="ai-hero__center">
             {/* Pointed at, the cube shows an arrow on either side to step
                 through the cases by hand (user, 2026-12-14). */}
             <div
@@ -323,14 +316,44 @@ export function AiLandingConcept({
                 onFocus={() => setOnText(true)}
                 onBlur={() => setOnText(false)}
               >
-                <div className="ai-hero__project" key={current.id} aria-live="polite">
-                  <h2>{current.title}</h2>
-                  <p className="ai-hero__description">{current.description}</p>
+                {/* On a phone the arrows stand either side of the text, not
+                    of the cube (user, 2026-12-16). */}
+                <div className="ai-hero__lead">
+                  {single ? (
+                    <button
+                      type="button"
+                      className="ai-hero__arrow ai-hero__arrow--text ai-hero__arrow--prev"
+                      aria-label="Previous"
+                      onClick={() => step(-1)}
+                    >
+                      <ArrowIcon />
+                    </button>
+                  ) : null}
+                  <div className="ai-hero__project" key={current.id} aria-live="polite">
+                    <h2>{current.title}</h2>
+                    <p className="ai-hero__description">{current.description}</p>
+                  </div>
+                  {single ? (
+                    <button
+                      type="button"
+                      className="ai-hero__arrow ai-hero__arrow--text ai-hero__arrow--next"
+                      aria-label="Next"
+                      onClick={() => step(1)}
+                    >
+                      <ArrowIcon />
+                    </button>
+                  ) : null}
                 </div>
 
-                <a className="ai-pill" href={current.href}>
-                  {current.cta ?? 'View case'}
-                </a>
+                {/* The introduction has no button (user, 2026-12-16); its
+                    place is kept, so the cube stays put between slides. */}
+                {current === INTRO ? (
+                  <span className="ai-pill ai-pill--spacer" aria-hidden="true" />
+                ) : (
+                  <a className="ai-pill" href={current.href}>
+                    View case
+                  </a>
+                )}
                 {single ? (
                   <div className="ai-hero__dots" aria-hidden="true">
                     {slides.map((slide, index) => (
@@ -340,8 +363,7 @@ export function AiLandingConcept({
                 ) : null}
               </div>
             ) : null}
-          </div>
-        )}
+        </div>
 
         {standalone ? null : (
           <div className="ai-hero__foot" ref={footRef}>
@@ -367,7 +389,7 @@ export function AiLandingConcept({
         <>
           <AiExperience experiences={more.experiences} />
           <AiConcepts />
-          {view === 'list' ? null : <AiCases items={projects} caseStudies={caseStudies} />}
+          <AiCases items={projects} caseStudies={caseStudies} />
           <AiGame />
         </>
       ) : null}
