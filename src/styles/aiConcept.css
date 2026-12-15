@@ -1096,3 +1096,49 @@ button.ai-pill {
     display: grid;
   }
 }
+
+/* The slide's text and, unseen under it, every other slide's: the cell is
+   as tall as the longest, so the cube keeps its place (user, 2026-12-16). */
+.ai-hero__slot {
+  display: grid;
+  min-width: 0;
+}
+
+.ai-hero__slot > .ai-hero__project {
+  grid-area: 1 / 1;
+}
+
+.ai-hero__project--ghost {
+  visibility: hidden;
+  animation: none;
+  pointer-events: none;
+}
+
+/* The home's sections, a glass plate in the middle of the header (user,
+   2026-12-16); on a phone they lead the burger's menu instead. */
+.ai-header__pages {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  gap: 4px;
+  color: var(--ai-ink);
+}
+
+.ai-header__pages a {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .ai-header .ai-header__pages {
+    display: none;
+  }
+}
+
+.fx-panel .fx-panel__burger-sheet .fx-panel__menu--pages {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(11, 12, 12, 0.12);
+}

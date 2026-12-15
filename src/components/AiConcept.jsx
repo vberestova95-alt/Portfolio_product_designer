@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ContactLink } from './ContactLink.jsx';
 import { aiContacts } from '../lib/aiContacts.js';
+import { PAGE_LINKS } from '../lib/aiPageLinks.js';
 import { attachAiCube } from '../lib/aiCube.js';
 import { BrandLogo } from './BrandLogo.jsx';
 
@@ -80,7 +81,7 @@ export function CubeShape({ className = '', shapeRef, detail = null, frosted = f
  * The subdomain's header: the site's mark and the main site's contacts with
  * the privacy page (lib/aiContacts). On a phone they move to the bottom bar.
  */
-export function ConceptHeader({ profile }) {
+export function ConceptHeader({ profile, pages = false }) {
   const links = aiContacts(profile);
 
   return (
@@ -88,6 +89,16 @@ export function ConceptHeader({ profile }) {
       <a className="ai-header__mark" href="/">
         <BrandLogo name={profile.name} />
       </a>
+
+      {pages ? (
+        <nav className="ai-header__pages fx-panel__bar" aria-label="On this page">
+          {PAGE_LINKS.map((link) => (
+            <a key={link.href} className="fx-panel__open" href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
 
       <nav className="ai-header__nav" aria-label="AI portfolio">
         {links.map((link) => (

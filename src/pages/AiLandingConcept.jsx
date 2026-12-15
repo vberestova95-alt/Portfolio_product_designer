@@ -248,7 +248,7 @@ export function AiLandingConcept({
         {/* Reached from the main site, the page keeps the site's own header;
             on the subdomain it is the home, with a header of its own. */}
         {standalone ? (
-          <ConceptHeader profile={profile} />
+          <ConceptHeader profile={profile} pages={single} />
         ) : (
           <div className="ai-topbar">
             <div className="case-page__shell ai-topbar__shell">
@@ -330,9 +330,22 @@ export function AiLandingConcept({
                       <ArrowIcon />
                     </button>
                   ) : null}
-                  <div className="ai-hero__project" key={current.id} aria-live="polite">
-                    <h2>{current.title}</h2>
-                    <p className="ai-hero__description">{current.description}</p>
+                  {/* Every slide's text, unseen, in one cell: the cell takes the
+                      longest, so the cube never shifts as a two-line text gives
+                      way to a three-line one (user, 2026-12-16). */}
+                  <div className="ai-hero__slot">
+                    {single
+                      ? slides.map((slide) => (
+                          <div className="ai-hero__project ai-hero__project--ghost" key={`ghost-${slide.id}`} aria-hidden="true">
+                            <h2>{slide.title}</h2>
+                            <p className="ai-hero__description">{slide.description}</p>
+                          </div>
+                        ))
+                      : null}
+                    <div className="ai-hero__project" key={current.id} aria-live="polite">
+                      <h2>{current.title}</h2>
+                      <p className="ai-hero__description">{current.description}</p>
+                    </div>
                   </div>
                   {single ? (
                     <button

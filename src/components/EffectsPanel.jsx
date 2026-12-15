@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { profile } from '../data/portfolioData.js';
 import { aiContacts } from '../lib/aiContacts.js';
 import { ContactLink } from './ContactLink.jsx';
+import { PAGE_LINKS } from '../lib/aiPageLinks.js';
 
 const CONTACTS = aiContacts(profile);
 
@@ -167,6 +168,17 @@ export function EffectsPanel() {
       <div className={`fx-panel fx-panel--phone${docked ? ' fx-panel--docked' : ''}`} ref={rootRef}>
         {open === 'burger' ? (
           <div className="fx-panel__sheet fx-panel__burger-sheet" id={`${panelId}-burger`}>
+            {/* On the home, its sections lead the menu (user, 2026-12-16). */}
+            {document.getElementById('cases') ? (
+              <nav className="fx-panel__menu fx-panel__menu--pages" aria-label="On this page">
+                {PAGE_LINKS.map((link) => (
+                  <a key={link.href} className="fx-panel__link" href={link.href} onClick={() => setOpen(null)}>
+                    {link.label}
+                    <span aria-hidden="true">↓</span>
+                  </a>
+                ))}
+              </nav>
+            ) : null}
             <nav className="fx-panel__menu" aria-label="Contacts">
               {CONTACTS.map((link) => (
                 <ContactLink key={link.key} contact={link} className="fx-panel__link" onClick={() => setOpen(null)}>
