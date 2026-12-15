@@ -430,21 +430,6 @@ button.ai-pill {
   gap: 10px;
 }
 
-.ai-list__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0;
-  color: var(--ai-mute);
-}
-
-.ai-list__tag svg {
-  color: var(--ai-blue);
-}
-
 .ai-list__title {
   font-size: clamp(30px, 3.8vw, 58px);
   font-weight: 700;
@@ -498,7 +483,8 @@ button.ai-pill {
   top: 0;
   left: 0;
   z-index: 3;
-  width: clamp(200px, 20vw, 300px);
+  /* Half as large again as it was (user, 2026-12-16). */
+  width: clamp(300px, 30vw, 450px);
   pointer-events: none;
 }
 
@@ -507,13 +493,13 @@ button.ai-pill {
   width: 100%;
   border-radius: 12px;
   opacity: 0;
-  transform: translate(24px, -50%) scale(0.92);
+  transform: translate(var(--preview-x, 24px), -50%) scale(0.92);
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ai-list__preview.is-on img {
   opacity: 1;
-  transform: translate(24px, -50%) scale(1);
+  transform: translate(var(--preview-x, 24px), -50%) scale(1);
 }
 
 @media (hover: none) {
