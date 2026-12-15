@@ -86,19 +86,23 @@ export function ConceptHeader({ profile, pages = false }) {
 
   return (
     <header className="ai-header">
-      <a className="ai-header__mark" href="/">
-        <BrandLogo name={profile.name} />
-      </a>
+      {/* The logo, and beside it the home's sections as plain text (user,
+          2026-12-16). */}
+      <div className="ai-header__start">
+        <a className="ai-header__mark" href="/">
+          <BrandLogo name={profile.name} />
+        </a>
 
-      {pages ? (
-        <nav className="ai-header__pages fx-panel__bar" aria-label="On this page">
-          {PAGE_LINKS.map((link) => (
-            <a key={link.href} className="fx-panel__open" href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-      ) : null}
+        {pages ? (
+          <nav className="ai-header__pages" aria-label="On this page">
+            {PAGE_LINKS.map((link) => (
+              <a key={link.href} href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        ) : null}
+      </div>
 
       <nav className="ai-header__nav" aria-label="AI portfolio">
         {links.map((link) => (

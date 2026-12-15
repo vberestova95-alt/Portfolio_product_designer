@@ -1114,21 +1114,30 @@ button.ai-pill {
   pointer-events: none;
 }
 
-/* The home's sections, a glass plate in the middle of the header (user,
-   2026-12-16); on a phone they lead the burger's menu instead. */
+/* The home's sections, plain text beside the logo (user, 2026-12-16); on a
+   phone they lead the burger's menu instead. */
+.ai-header__start {
+  display: flex;
+  align-items: center;
+  gap: clamp(28px, 3vw, 48px);
+  justify-self: start;
+}
+
 .ai-header__pages {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: center;
-  gap: 4px;
-  color: var(--ai-ink);
+  display: flex;
+  gap: 24px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .ai-header__pages a {
-  min-height: 40px;
-  padding: 0 18px;
-  font-size: 15px;
+  color: var(--ai-mute);
   text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.ai-header__pages a:hover {
+  color: var(--ai-ink);
 }
 
 @media (max-width: 760px) {
